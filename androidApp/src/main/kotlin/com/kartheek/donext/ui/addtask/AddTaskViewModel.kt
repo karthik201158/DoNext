@@ -1,5 +1,6 @@
 package com.kartheek.donext.ui.addtask
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kartheek.donext.model.Journey
@@ -53,11 +54,18 @@ sealed interface AddTaskEffect {
 }
 
 class AddTaskViewModel(
+    savedStateHandle: SavedStateHandle,
     private val taskRepository: TaskRepository,
     private val journeyRepository: JourneyRepository
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(AddTaskState())
+    private val preselectedJourneyId = savedStateHandle.get<String>("journeyId")
+
+    private val _state = MutableStateFlow(
+        AddTaskState(
+            selectedJourneyId = preselectedJourneyId ?: Journey.OTHER_TASKS_ID
+        )
+    )
     val state: StateFlow<AddTaskState> = _state.asStateFlow()
 
     private val _effect = Channel<AddTaskEffect>(Channel.BUFFERED)

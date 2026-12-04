@@ -6,6 +6,9 @@ import com.kartheek.donext.data.DatabaseDriverFactory
 import com.kartheek.donext.di.sharedModule
 import com.kartheek.donext.ui.addjourney.AddJourneyViewModel
 import com.kartheek.donext.ui.addtask.AddTaskViewModel
+import com.kartheek.donext.ui.journeys.JourneysViewModel
+import com.kartheek.donext.ui.journeydetails.JourneyDetailsViewModel
+import com.kartheek.donext.ui.myday.MyDayViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.androidx.viewmodel.dsl.viewModelOf
@@ -16,6 +19,9 @@ val appModule = module {
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
     viewModelOf(::AddTaskViewModel)
     viewModelOf(::AddJourneyViewModel)
+    viewModelOf(::JourneysViewModel)
+    viewModelOf(::MyDayViewModel)
+    viewModelOf(::JourneyDetailsViewModel)
 }
 
 class DoNextApplication : Application() {

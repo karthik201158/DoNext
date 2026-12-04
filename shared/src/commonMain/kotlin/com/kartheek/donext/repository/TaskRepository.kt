@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 interface TaskRepository {
     fun getAllTasks(): Flow<List<Task>>
     fun getTasksForToday(): Flow<List<Task>>
+    fun getTasksByJourneyId(journeyId: String): Flow<List<Task>>
     suspend fun getTaskById(id: String): Task?
     suspend fun insertTask(task: Task)
     suspend fun updateTask(task: Task)
@@ -44,6 +45,24 @@ class TaskRepositoryImpl(
 
     override fun getTasksForToday(): Flow<List<Task>> = flow {
         val tasks = queries.selectTasksForToday().executeAsList().map { dbTask ->
+            Task(
+                id = dbTask.id,
+                title = dbTask.title,
+                description = dbTask.description,
+                journeyId = dbTask.journeyId,
+                scheduledDate = dbTask.scheduledDate,
+                scheduledTime = dbTask.scheduledTime,
+                isIncludedInToday = dbTask.isIncludedInToday == 1L,
+                isCompleted = dbTask.isCompleted == 1L,
+                createdAt = dbTask.createdAt,
+                updatedAt = dbTask.updatedAt
+            )
+        }
+        emit(tasks)
+    }.flowOn(Dispatchers.IO)
+
+    override fun getTasksByJourneyId(journeyId: String): Flow<List<Task>> = flow {
+        val tasks = queries.selectTasksByJourneyId(journeyId).executeAsList().map { dbTask ->
             Task(
                 id = dbTask.id,
                 title = dbTask.title,

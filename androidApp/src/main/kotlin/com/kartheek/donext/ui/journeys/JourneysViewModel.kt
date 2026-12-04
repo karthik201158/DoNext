@@ -1,0 +1,109 @@
+package com.kartheek.donext.ui.journeys
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kartheek.donext.model.Journey
+import com.kartheek.donext.repository.JourneyRepository
+import com.kartheek.donext.repository.TaskRepository
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class JourneyWithCounts(
+    val journey: Journey,
+    val totalTasksCount: Int,
+    val completedTasksCount: Int
+)
+
+data class JourneysState(
+    val isLoading: Boolean = true,
+    val journeys: List<JourneyWithCounts> = emptyList(),
+    val errorMessage: String? = null
+)
+
+sealed interface JourneysIntent {
+    data object LoadJourneys : JourneysIntent
+    data class JourneyClicked(val journeyId: String) : JourneysIntent
+    data object AddJourneyClicked : JourneysIntent
+    data object RetryClicked : JourneysIntent
+}
+
+sealed interface JourneysEffect {
+    data class NavigateToJourneyDetails(val journeyId: String) : JourneysEffect
+    data object NavigateToAddJourney : JourneysEffect
+}
+
+class JourneysViewModel(
+    private val journeyRepository: JourneyRepository,
+    private val taskRepository: TaskRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(JourneysState())
+    val state: StateFlow<JourneysState> = _state.asStateFlow()
+
+    private val _effect = Channel<JourneysEffect>(Channel.BUFFERED)
+    val effect: Flow<JourneysEffect> = _effect.receiveAsFlow()
+
+    fun onIntent(intent: JourneysIntent) {
+        when (intent) {
+            is JourneysIntent.LoadJourneys -> loadJourneys()
+            is JourneysIntent.RetryClicked -> loadJourneys()
+            is JourneysIntent.JourneyClicked -> handleJourneyClicked(intent.journeyId)
+            is JourneysIntent.AddJourneyClicked -> handleAddJourneyClicked()
+        }
+    }
+
+    private fun loadJourneys() {
+        _state.update { it.copy(isLoading = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                combine(
+                    journeyRepository.getAllJourneys(),
+                    taskRepository.getAllTasks()
+                ) { journeys, tasks ->
+                    val userJourneys = journeys.filter { it.id != Journey.OTHER_TASKS_ID }
+                    userJourneys.map { journey ->
+                        val journeyTasks = tasks.filter { it.journeyId == journey.id }
+                        JourneyWithCounts(
+                            journey = journey,
+                            totalTasksCount = journeyTasks.size,
+                            completedTasksCount = journeyTasks.count { it.isCompleted }
+                        )
+                    }
+                }.collect { journeysWithCounts ->
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            journeys = journeysWithCounts
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Failed to load journeys. Please try again."
+                    )
+                }
+            }
+        }
+    }
+
+    private fun handleJourneyClicked(journeyId: String) {
+        viewModelScope.launch {
+            _effect.send(JourneysEffect.NavigateToJourneyDetails(journeyId))
+        }
+    }
+
+    private fun handleAddJourneyClicked() {
+        viewModelScope.launch {
+            _effect.send(JourneysEffect.NavigateToAddJourney)
+        }
+    }
+}

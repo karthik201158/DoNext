@@ -25,6 +25,9 @@ CREATE TABLE Task (
 selectAllJourneys:
 SELECT * FROM Journey ORDER BY createdAt ASC;
 
+selectJourneyById:
+SELECT * FROM Journey WHERE id = ?;
+
 insertJourney:
 INSERT OR REPLACE INTO Journey (id, name, description, createdAt)
 VALUES (?, ?, ?, ?);
@@ -37,6 +40,9 @@ SELECT * FROM Task ORDER BY createdAt DESC;
 
 selectTasksForToday:
 SELECT * FROM Task WHERE isIncludedInToday = 1 ORDER BY createdAt DESC;
+
+selectTasksByJourneyId:
+SELECT * FROM Task WHERE journeyId = ? ORDER BY createdAt DESC;
 
 selectTaskById:
 SELECT * FROM Task WHERE id = ?;

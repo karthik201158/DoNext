@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 
 interface JourneyRepository {
     fun getAllJourneys(): Flow<List<Journey>>
+    fun getJourneyById(id: String): Flow<Journey?>
     suspend fun insertJourney(journey: Journey)
     suspend fun deleteJourney(id: String)
 }
@@ -36,6 +37,23 @@ class JourneyRepositoryImpl(
             dbJourneys
         }
         emit(journeys)
+    }.flowOn(Dispatchers.IO)
+
+    override fun getJourneyById(id: String): Flow<Journey?> = flow {
+        if (id == Journey.OTHER_TASKS_ID) {
+            emit(Journey.OTHER_TASKS)
+            return@flow
+        }
+        val dbJourney = queries.selectJourneyById(id).executeAsOneOrNull()
+        val journey = dbJourney?.let {
+            Journey(
+                id = it.id,
+                name = it.name,
+                description = it.description,
+                createdAt = it.createdAt
+            )
+        }
+        emit(journey)
     }.flowOn(Dispatchers.IO)
 
     override suspend fun insertJourney(journey: Journey) = withContext(Dispatchers.IO) {
