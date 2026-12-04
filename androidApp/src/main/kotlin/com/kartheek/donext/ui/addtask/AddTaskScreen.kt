@@ -1,0 +1,415 @@
+package com.kartheek.donext.ui.addtask
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kartheek.donext.model.Journey
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddTaskScreen(
+    viewModel: AddTaskViewModel,
+    onNavigateBack: () -> Unit
+) {
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is AddTaskEffect.NavigateBack -> onNavigateBack()
+            }
+        }
+    }
+
+    BackHandler {
+        viewModel.onIntent(AddTaskIntent.CancelClicked)
+    }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Add Task",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = { viewModel.onIntent(AddTaskIntent.CancelClicked) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = 20.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Task Title Input
+            Column {
+                OutlinedTextField(
+                    value = state.title,
+                    onValueChange = { viewModel.onIntent(AddTaskIntent.TitleChanged(it)) },
+                    label = { Text("Task Title *") },
+                    placeholder = { Text("What do you want to accomplish?") },
+                    isError = state.titleError != null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (state.titleError != null) {
+                    Text(
+                        text = state.titleError!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                    )
+                }
+            }
+
+            // Task Description Input
+            OutlinedTextField(
+                value = state.description,
+                onValueChange = { viewModel.onIntent(AddTaskIntent.DescriptionChanged(it)) },
+                label = { Text("Description (optional)") },
+                placeholder = { Text("Add details or notes...") },
+                minLines = 3,
+                maxLines = 5,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Journey Dropdown Selector
+            JourneyDropdownSelector(
+                selectedJourneyId = state.selectedJourneyId,
+                journeys = state.availableJourneys,
+                onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) }
+            )
+
+            // Date Selection Card Field
+            OutlinedCard(
+                onClick = { showDatePicker = true },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = "Select Date",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = "Date",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = state.scheduledDate ?: "No date selected",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (state.scheduledDate != null) FontWeight.Medium else FontWeight.Normal
+                            )
+                        }
+                    }
+                    if (state.scheduledDate != null) {
+                        IconButton(onClick = { viewModel.onIntent(AddTaskIntent.DateSelected(null)) }) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = "Clear date"
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Time Selection Card Field
+            OutlinedCard(
+                onClick = { showTimePicker = true },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = "Select Time",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = "Time",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = state.scheduledTime ?: "No time selected",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (state.scheduledTime != null) FontWeight.Medium else FontWeight.Normal
+                            )
+                        }
+                    }
+                    if (state.scheduledTime != null) {
+                        IconButton(onClick = { viewModel.onIntent(AddTaskIntent.TimeSelected(null)) }) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = "Clear time"
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Add to Today's Plan Toggle Card
+            OutlinedCard(
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Add to Today's Plan",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Task will appear in My Day screen",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = state.isIncludedInToday,
+                        onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Action Buttons
+            Button(
+                onClick = { viewModel.onIntent(AddTaskIntent.SaveTaskClicked) },
+                enabled = !state.isSaving,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                if (state.isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Save Task",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = { viewModel.onIntent(AddTaskIntent.CancelClicked) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text(
+                    text = "Cancel",
+                    fontSize = 16.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    // Date Picker Dialog
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val selectedDateMillis = datePickerState.selectedDateMillis
+                        if (selectedDateMillis != null) {
+                            val localDate = Instant.ofEpochMilli(selectedDateMillis)
+                                .atZone(ZoneId.of("UTC"))
+                                .toLocalDate()
+                            viewModel.onIntent(AddTaskIntent.DateSelected(localDate.format(DateTimeFormatter.ISO_LOCAL_DATE)))
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    // Time Picker Dialog
+    if (showTimePicker) {
+        val timePickerState = rememberTimePickerState(is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val formattedTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                            .format(DateTimeFormatter.ofPattern("hh:mm a"))
+                        viewModel.onIntent(AddTaskIntent.TimeSelected(formattedTime))
+                        showTimePicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancel")
+                }
+            },
+            text = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TimePicker(state = timePickerState)
+                }
+            }
+        )
+    }
+
+    // Unsaved Changes Confirmation Dialog
+    if (state.showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.onIntent(AddTaskIntent.DismissDiscardDialogClicked) },
+            title = { Text("Discard changes?") },
+            text = { Text("Are you sure you want to discard your unsaved task details?") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onIntent(AddTaskIntent.ConfirmDiscardClicked) }) {
+                    Text("Discard", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onIntent(AddTaskIntent.DismissDiscardDialogClicked) }) {
+                    Text("Keep Editing")
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun JourneyDropdownSelector(
+    selectedJourneyId: String,
+    journeys: List<Journey>,
+    onJourneySelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedJourney = journeys.find { it.id == selectedJourneyId } ?: Journey.OTHER_TASKS
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded }
+    ) {
+        OutlinedTextField(
+            value = selectedJourney.name,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Journey") },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor()
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            journeys.forEach { journey ->
+                DropdownMenuItem(
+                    text = { Text(journey.name) },
+                    onClick = {
+                        onJourneySelected(journey.id)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}

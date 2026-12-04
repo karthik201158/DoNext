@@ -38,6 +38,7 @@ Database: SQLDelight
 Dependency Injection: Koin  
 Async operations: Kotlin Coroutines \+ Flow   
 Navigation: Compose Navigation (Android), native SwiftUI navigation 
+Architecture: MVVM + Clean Architecture
 
 ## **Development tools** {#development-tools}
 

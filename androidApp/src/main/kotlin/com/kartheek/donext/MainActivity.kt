@@ -1,11 +1,21 @@
 package com.kartheek.donext
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.kartheek.donext.ui.addtask.AddTaskScreen
+import com.kartheek.donext.ui.addtask.AddTaskViewModel
+import org.koin.androidx.compose.koinViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -13,13 +23,34 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            App()
+            DoNextApp {
+                finish()
+            }
         }
     }
 }
 
-@Preview
 @Composable
-fun AppAndroidPreview() {
-    App()
+fun DoNextApp(onFinish: () -> Unit) {
+    MaterialTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            val navController = rememberNavController()
+            NavHost(
+                navController = navController,
+                startDestination = "add_task"
+            ) {
+                composable("add_task") {
+                    val viewModel: AddTaskViewModel = koinViewModel()
+                    AddTaskScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            if (!navController.popBackStack()) {
+                                onFinish()
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
 }

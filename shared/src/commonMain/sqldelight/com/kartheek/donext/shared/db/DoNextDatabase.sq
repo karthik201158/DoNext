@@ -1,0 +1,70 @@
+CREATE TABLE Journey (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    createdAt INTEGER NOT NULL
+);
+
+INSERT OR IGNORE INTO Journey (id, name, createdAt)
+VALUES ('other_tasks', 'Other Tasks', 0);
+
+CREATE TABLE Task (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    journeyId TEXT NOT NULL,
+    scheduledDate TEXT,
+    scheduledTime TEXT,
+    isIncludedInToday INTEGER NOT NULL DEFAULT 1,
+    isCompleted INTEGER NOT NULL DEFAULT 0,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    FOREIGN KEY (journeyId) REFERENCES Journey(id)
+);
+
+selectAllJourneys:
+SELECT * FROM Journey ORDER BY createdAt ASC;
+
+insertJourney:
+INSERT OR REPLACE INTO Journey (id, name, createdAt)
+VALUES (?, ?, ?);
+
+deleteJourney:
+DELETE FROM Journey WHERE id = ?;
+
+selectAllTasks:
+SELECT * FROM Task ORDER BY createdAt DESC;
+
+selectTasksForToday:
+SELECT * FROM Task WHERE isIncludedInToday = 1 ORDER BY createdAt DESC;
+
+selectTaskById:
+SELECT * FROM Task WHERE id = ?;
+
+insertTask:
+INSERT OR REPLACE INTO Task (
+    id,
+    title,
+    description,
+    journeyId,
+    scheduledDate,
+    scheduledTime,
+    isIncludedInToday,
+    isCompleted,
+    createdAt,
+    updatedAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateTask:
+UPDATE Task
+SET title = ?,
+    description = ?,
+    journeyId = ?,
+    scheduledDate = ?,
+    scheduledTime = ?,
+    isIncludedInToday = ?,
+    isCompleted = ?,
+    updatedAt = ?
+WHERE id = ?;
+
+deleteTask:
+DELETE FROM Task WHERE id = ?;

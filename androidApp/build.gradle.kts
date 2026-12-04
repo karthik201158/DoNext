@@ -16,8 +16,13 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(project(":shared"))
+            implementation(libs.compose.ui)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
             implementation(libs.androidx.activity.compose)
             implementation(libs.compose.uiToolingPreview)
+            implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.coroutines.core)
             implementation(libs.navigation.compose)
             implementation(libs.koin.android)
@@ -33,6 +38,14 @@ dependencies {
 android {
     namespace = "com.kartheek.donext"
     compileSdk = 34
+
+    sourceSets {
+        getByName("main") {
+            manifest.srcFile("src/main/AndroidManifest.xml")
+            java.srcDirs("src/main/kotlin")
+            res.srcDirs("src/main/res")
+        }
+    }
 
     defaultConfig {
         applicationId = "com.kartheek.donext"
