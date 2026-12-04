@@ -26,6 +26,7 @@ class JourneyRepositoryImpl(
             Journey(
                 id = dbJourney.id,
                 name = dbJourney.name,
+                description = dbJourney.description,
                 createdAt = dbJourney.createdAt
             )
         }
@@ -41,6 +42,7 @@ class JourneyRepositoryImpl(
         queries.insertJourney(
             id = journey.id,
             name = journey.name,
+            description = journey.description,
             createdAt = journey.createdAt
         )
     }

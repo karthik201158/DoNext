@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
@@ -26,7 +27,8 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AddTaskScreen(
     viewModel: AddTaskViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToAddJourney: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -117,7 +119,8 @@ fun AddTaskScreen(
             JourneyDropdownSelector(
                 selectedJourneyId = state.selectedJourneyId,
                 journeys = state.availableJourneys,
-                onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) }
+                onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) },
+                onAddJourneyClicked = onNavigateToAddJourney
             )
 
             // Date Selection Card Field
@@ -375,7 +378,8 @@ fun AddTaskScreen(
 private fun JourneyDropdownSelector(
     selectedJourneyId: String,
     journeys: List<Journey>,
-    onJourneySelected: (String) -> Unit
+    onJourneySelected: (String) -> Unit,
+    onAddJourneyClicked: () -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedJourney = journeys.find { it.id == selectedJourneyId } ?: Journey.OTHER_TASKS
@@ -410,6 +414,29 @@ private fun JourneyDropdownSelector(
                     }
                 )
             }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Add New Journey",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                },
+                onClick = {
+                    expanded = false
+                    onAddJourneyClicked()
+                }
+            )
         }
     }
 }

@@ -1,11 +1,12 @@
 CREATE TABLE Journey (
     id TEXT NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
+    description TEXT,
     createdAt INTEGER NOT NULL
 );
 
-INSERT OR IGNORE INTO Journey (id, name, createdAt)
-VALUES ('other_tasks', 'Other Tasks', 0);
+INSERT OR IGNORE INTO Journey (id, name, description, createdAt)
+VALUES ('other_tasks', 'Other Tasks', NULL, 0);
 
 CREATE TABLE Task (
     id TEXT NOT NULL PRIMARY KEY,
@@ -25,8 +26,8 @@ selectAllJourneys:
 SELECT * FROM Journey ORDER BY createdAt ASC;
 
 insertJourney:
-INSERT OR REPLACE INTO Journey (id, name, createdAt)
-VALUES (?, ?, ?);
+INSERT OR REPLACE INTO Journey (id, name, description, createdAt)
+VALUES (?, ?, ?, ?);
 
 deleteJourney:
 DELETE FROM Journey WHERE id = ?;
