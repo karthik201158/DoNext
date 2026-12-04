@@ -7,6 +7,7 @@ import com.kartheek.donext.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 
 class FakeTaskRepository : TaskRepository {
     private val tasksFlow = MutableStateFlow<List<Task>>(emptyList())
@@ -16,6 +17,10 @@ class FakeTaskRepository : TaskRepository {
     override fun getAllTasks(): Flow<List<Task>> = tasksFlow.asStateFlow()
 
     override fun getTasksForToday(): Flow<List<Task>> = tasksFlow.asStateFlow()
+
+    override fun getTasksByJourneyId(journeyId: String): Flow<List<Task>> = tasksFlow.map { tasks ->
+        tasks.filter { it.journeyId == journeyId }
+    }
 
     override suspend fun getTaskById(id: String): Task? {
         return tasksFlow.value.find { it.id == id }
@@ -32,18 +37,31 @@ class FakeTaskRepository : TaskRepository {
     override suspend fun deleteTask(id: String) {
         tasksFlow.value = tasksFlow.value.filter { it.id != id }
     }
+
+    override suspend fun deleteTasksByJourneyId(journeyId: String) {
+        if (journeyId == Journey.OTHER_TASKS_ID) return
+        tasksFlow.value = tasksFlow.value.filter { it.journeyId != journeyId }
+    }
 }
 
-class FakeJourneyRepository : JourneyRepository {
+class FakeJourneyRepository(
+    private val taskRepository: FakeTaskRepository? = null
+) : JourneyRepository {
     private val journeysFlow = MutableStateFlow(listOf(Journey.OTHER_TASKS))
 
     override fun getAllJourneys(): Flow<List<Journey>> = journeysFlow.asStateFlow()
+
+    override fun getJourneyById(id: String): Flow<Journey?> = journeysFlow.map { journeys ->
+        journeys.find { it.id == id }
+    }
 
     override suspend fun insertJourney(journey: Journey) {
         journeysFlow.value = journeysFlow.value + journey
     }
 
     override suspend fun deleteJourney(id: String) {
+        if (id == Journey.OTHER_TASKS_ID) return
         journeysFlow.value = journeysFlow.value.filter { it.id != id }
+        taskRepository?.deleteTasksByJourneyId(id)
     }
 }

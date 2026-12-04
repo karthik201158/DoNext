@@ -102,6 +102,18 @@ The user should not need to select the Journey again when adding a Task from thi
 
 The user can still change the Journey selection if the existing Add Task requirements allow it.
 
+### E. Delete Journey
+
+Provide a Delete (trash) icon in the top-right header for normal Journeys.
+
+1. Do not show the Delete icon when the user opens `Other Tasks`. `Other Tasks` can never be deleted.
+2. Tapping the Delete icon shows a confirmation dialog.
+   - **Title:** Delete Journey?
+   - **Message:** Are you sure you want to delete this Journey and all its Tasks? This action cannot be undone.
+   - **Buttons:** Cancel, Delete.
+3. Confirming Delete performs a transactional deletion of the Journey and all associated Tasks.
+4. After successful deletion, navigate back to the Journeys screen and refresh the list.
+
 ## 4. Empty State
 
 If the Journey does not contain any Tasks, display:
@@ -194,7 +206,7 @@ Implement only the Journey Details screen and the functionality required for it.
 
 Do not implement:
 
-- Journey editing or deletion.
+- Journey editing.
 - Task editing or deletion.
 - Subtasks.
 - AI functionality.

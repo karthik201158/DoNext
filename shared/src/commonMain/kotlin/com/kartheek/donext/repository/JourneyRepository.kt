@@ -66,6 +66,10 @@ class JourneyRepositoryImpl(
     }
 
     override suspend fun deleteJourney(id: String) = withContext(Dispatchers.IO) {
-        queries.deleteJourney(id)
+        if (id == Journey.OTHER_TASKS_ID) return@withContext
+        queries.transaction {
+            queries.deleteTasksByJourneyId(id)
+            queries.deleteJourney(id)
+        }
     }
 }

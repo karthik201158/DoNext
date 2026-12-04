@@ -229,7 +229,6 @@ Do not implement these features as part of the Journeys screen:
 
 - Journey creation functionality.
 - Journey editing functionality.
-- Journey deletion functionality.
 - Full Journey Details screen.
 - Task editing functionality.
 - Task deletion functionality.

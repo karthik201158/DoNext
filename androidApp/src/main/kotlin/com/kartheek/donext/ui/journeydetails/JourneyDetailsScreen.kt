@@ -6,8 +6,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,7 +18,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kartheek.donext.model.Task
-import com.kartheek.donext.ui.myday.TaskItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,6 +28,44 @@ fun JourneyDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is JourneyDetailsEffect.NavigateBack -> onNavigateBack()
+            }
+        }
+    }
+
+    if (uiState.showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                viewModel.handleIntent(JourneyDetailsIntent.CancelDeleteJourney)
+            },
+            title = { Text("Delete Journey?") },
+            text = {
+                Text("Are you sure you want to delete this Journey and all its Tasks? This action cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.handleIntent(JourneyDetailsIntent.ConfirmDeleteJourney)
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.handleIntent(JourneyDetailsIntent.CancelDeleteJourney)
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -34,6 +73,13 @@ fun JourneyDetailsScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (uiState.journey != null && !uiState.isOtherTasks) {
+                        IconButton(onClick = { viewModel.handleIntent(JourneyDetailsIntent.DeleteJourneyClicked) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Delete Journey")
+                        }
                     }
                 }
             )
@@ -92,7 +138,7 @@ fun JourneyDetailsScreen(
                             Text("Pending: ${uiState.pendingTasks}")
                         }
                         
-                        Divider()
+                        HorizontalDivider()
 
                         if (uiState.tasks.isEmpty()) {
                             Column(

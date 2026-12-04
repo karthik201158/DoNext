@@ -75,3 +75,7 @@ WHERE id = ?;
 
 deleteTask:
 DELETE FROM Task WHERE id = ?;
+
+deleteTasksByJourneyId:
+DELETE FROM Task WHERE journeyId = ?;
+

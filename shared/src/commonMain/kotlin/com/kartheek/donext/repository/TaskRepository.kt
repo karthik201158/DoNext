@@ -1,5 +1,6 @@
 package com.kartheek.donext.repository
 
+import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.shared.db.DoNextDatabase
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ interface TaskRepository {
     suspend fun insertTask(task: Task)
     suspend fun updateTask(task: Task)
     suspend fun deleteTask(id: String)
+    suspend fun deleteTasksByJourneyId(journeyId: String)
 }
 
 class TaskRepositoryImpl(
@@ -127,5 +129,10 @@ class TaskRepositoryImpl(
 
     override suspend fun deleteTask(id: String) = withContext(Dispatchers.IO) {
         queries.deleteTask(id)
+    }
+
+    override suspend fun deleteTasksByJourneyId(journeyId: String) = withContext(Dispatchers.IO) {
+        if (journeyId == Journey.OTHER_TASKS_ID) return@withContext
+        queries.deleteTasksByJourneyId(journeyId)
     }
 }
