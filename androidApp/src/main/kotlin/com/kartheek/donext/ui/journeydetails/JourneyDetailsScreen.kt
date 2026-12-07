@@ -210,6 +210,12 @@ fun JourneyDetailsScreen(
                                                 JourneyDetailsIntent.MoveToTodayPlan(task)
                                             )
                                         },
+                                        showCheckbox = true,
+                                        onCheckedChange = { _ ->
+                                            viewModel.handleIntent(
+                                                JourneyDetailsIntent.ToggleTaskCompletion(task)
+                                            )
+                                        },
                                         onDeleteTask = {
                                             viewModel.handleIntent(
                                                 JourneyDetailsIntent.DeleteTaskClicked(task)
@@ -233,12 +239,15 @@ fun JourneyTaskItem(
     task: Task,
     onTaskClick: () -> Unit = {},
     onMoveToTodayPlan: () -> Unit = {},
+    onCheckedChange: (Boolean) -> Unit = {},
     onDeleteTask: () -> Unit = {}
 ) {
     TaskCard(
         task = task,
         onTaskClick = onTaskClick,
         showTaskStatus = true,
+        showCheckbox = true,
+        onCheckedChange = onCheckedChange,
         onMoveToTodayPlan = onMoveToTodayPlan,
         onDeleteTask = onDeleteTask
     )

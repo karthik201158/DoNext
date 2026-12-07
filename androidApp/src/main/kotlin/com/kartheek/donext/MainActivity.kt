@@ -1,5 +1,6 @@
 package com.kartheek.donext
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -27,26 +31,76 @@ import com.kartheek.donext.ui.journeys.JourneysScreen
 import com.kartheek.donext.ui.journeys.JourneysViewModel
 import com.kartheek.donext.ui.myday.MyDayScreen
 import com.kartheek.donext.ui.myday.MyDayViewModel
+import com.kartheek.donext.widget.TodayTasksWidget
+import com.kartheek.donext.widget.TodayTasksWidgetReceiver
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.androidx.compose.koinViewModel
 
 class MainActivity : ComponentActivity() {
+
+    data class IntentData(val taskId: String?, val route: String?)
+
+    private val pendingIntentData = MutableStateFlow<IntentData?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        handleIntent(intent)
+
         setContent {
-            DoNextApp {
-                finish()
-            }
+            val intentData by pendingIntentData.collectAsState()
+            DoNextApp(
+                intentData = intentData,
+                onFinish = { finish() }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        TodayTasksWidgetReceiver.updateWidgets(this)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
+        val taskId = intent.getStringExtra(TodayTasksWidget.EXTRA_TASK_ID)
+            ?: intent.getStringExtra("extra_task_id")
+        val route = intent.getStringExtra(TodayTasksWidget.EXTRA_ROUTE)
+            ?: intent.getStringExtra("extra_route")
+        if (taskId != null || route != null) {
+            pendingIntentData.value = IntentData(taskId, route)
         }
     }
 }
 
 @Composable
-fun DoNextApp(onFinish: () -> Unit) {
+fun DoNextApp(
+    intentData: MainActivity.IntentData? = null,
+    onFinish: () -> Unit
+) {
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             val navController = rememberNavController()
+
+            LaunchedEffect(intentData) {
+                intentData?.let {
+                    val taskId = it.taskId
+                    val route = it.route
+                    if (!taskId.isNullOrBlank()) {
+                        navController.navigate("edit_task/$taskId")
+                    } else if (!route.isNullOrBlank() && route != "my_day") {
+                        navController.navigate(route)
+                    }
+                }
+            }
+
             NavHost(
                 navController = navController,
                 startDestination = "my_day"
@@ -114,7 +168,7 @@ fun DoNextApp(onFinish: () -> Unit) {
                             }
                         },
                         onNavigateToAddJourney = { navController.navigate("add_journey") },
-                        onNavigateToJourneyDetails = { journeyId -> 
+                        onNavigateToJourneyDetails = { journeyId ->
                             navController.navigate("journey_details/$journeyId")
                         }
                     )
@@ -127,7 +181,7 @@ fun DoNextApp(onFinish: () -> Unit) {
                     JourneyDetailsScreen(
                         viewModel = viewModel,
                         onNavigateBack = { navController.popBackStack() },
-                        onNavigateToAddTask = { journeyId -> 
+                        onNavigateToAddTask = { journeyId ->
                             navController.navigate("add_task?journeyId=$journeyId")
                         },
                         onNavigateToEditTask = { taskId ->

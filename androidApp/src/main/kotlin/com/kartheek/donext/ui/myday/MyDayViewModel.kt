@@ -2,6 +2,7 @@ package com.kartheek.donext.ui.myday
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kartheek.donext.domain.MyDayTaskFilter
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.repository.JourneyRepository
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 
 data class MyDayTaskItem(
     val task: Task,
@@ -70,40 +70,6 @@ class MyDayViewModel(
         _state.update { it.copy(todayDateFormatted = formattedDate) }
     }
 
-    private fun isTaskEligibleForMyDay(task: Task, todayIso: String): Boolean {
-        val date = task.scheduledDate
-        if (!date.isNullOrBlank()) {
-            if (date > todayIso) {
-                // Rule 1: Do not display Tasks with future deadline dates.
-                return false
-            }
-            if (date < todayIso) {
-                // Rule 1: Incomplete Tasks whose deadline date is in the past are overdue.
-                // Preserve completed tasks that were in today's plan.
-                return !task.isCompleted || task.isIncludedInToday
-            }
-            // Tasks planned for today's date
-            return true
-        }
-        return task.isIncludedInToday
-    }
-
-    private fun calculateOverdueText(task: Task, todayDate: LocalDate): String? {
-        if (task.isCompleted) return null
-        val dateStr = task.scheduledDate ?: return null
-        return try {
-            val taskDate = LocalDate.parse(dateStr)
-            val days = ChronoUnit.DAYS.between(taskDate, todayDate)
-            if (days > 0) {
-                if (days == 1L) "Overdue by 1 day" else "Overdue by $days days"
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
     private fun loadTasks() {
         loadTasksJob?.cancel()
         loadTasksJob = viewModelScope.launch {
@@ -117,7 +83,7 @@ class MyDayViewModel(
                 val todayIso = todayDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
 
                 val filteredTasks = tasks
-                    .filter { isTaskEligibleForMyDay(it, todayIso) }
+                    .filter { MyDayTaskFilter.isTaskEligibleForMyDay(it, todayIso) }
                     .distinctBy { it.id }
 
                 val totalCount = filteredTasks.size
@@ -130,7 +96,7 @@ class MyDayViewModel(
                 val taskItems = filteredTasks.map { task ->
                     MyDayTaskItem(
                         task = task,
-                        overdueText = calculateOverdueText(task, todayDate)
+                        overdueText = MyDayTaskFilter.calculateOverdueText(task, todayIso)
                     )
                 }
 
@@ -218,7 +184,7 @@ class MyDayViewModel(
     private fun updateTaskCompletion(task: Task, isCompleted: Boolean) {
         viewModelScope.launch {
             try {
-                taskRepository.updateTask(task.copy(isCompleted = isCompleted, updatedAt = System.currentTimeMillis()))
+                taskRepository.setTaskCompleted(task.id, isCompleted)
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: "Failed to update task") }
             }

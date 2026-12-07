@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">DoNext</string>
+    <string name="widget_title">Today\'s Tasks</string>
+    <string name="widget_description">View and complete today\'s planned tasks directly from your home screen.</string>
+    <string name="widget_empty_title">Nothing planned for today</string>
+    <string name="widget_empty_subtitle">Add a Task to start planning your day.</string>
+    <string name="widget_view_all">View All</string>
+    <string name="widget_progress_format">%1$d of %2$d completed</string>
 </resources>

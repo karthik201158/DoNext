@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeTaskRepository : TaskRepository {
+    override var onTasksChanged: (() -> Unit)? = null
     private val tasksFlow = MutableStateFlow<List<Task>>(emptyList())
 
     val savedTasks: List<Task> get() = tasksFlow.value
@@ -28,19 +29,29 @@ class FakeTaskRepository : TaskRepository {
 
     override suspend fun insertTask(task: Task) {
         tasksFlow.value = tasksFlow.value + task
+        onTasksChanged?.invoke()
     }
 
     override suspend fun updateTask(task: Task) {
         tasksFlow.value = tasksFlow.value.map { if (it.id == task.id) task else it }
+        onTasksChanged?.invoke()
+    }
+
+    override suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean) {
+        val task = getTaskById(taskId) ?: return
+        if (task.isCompleted == isCompleted) return
+        updateTask(task.copy(isCompleted = isCompleted))
     }
 
     override suspend fun deleteTask(id: String) {
         tasksFlow.value = tasksFlow.value.filter { it.id != id }
+        onTasksChanged?.invoke()
     }
 
     override suspend fun deleteTasksByJourneyId(journeyId: String) {
         if (journeyId == Journey.OTHER_TASKS_ID) return
         tasksFlow.value = tasksFlow.value.filter { it.journeyId != journeyId }
+        onTasksChanged?.invoke()
     }
 }
 

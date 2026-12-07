@@ -13,12 +13,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 interface TaskRepository {
+    var onTasksChanged: (() -> Unit)?
     fun getAllTasks(): Flow<List<Task>>
     fun getTasksForToday(): Flow<List<Task>>
     fun getTasksByJourneyId(journeyId: String): Flow<List<Task>>
     suspend fun getTaskById(id: String): Task?
     suspend fun insertTask(task: Task)
     suspend fun updateTask(task: Task)
+    suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean)
     suspend fun deleteTask(id: String)
     suspend fun deleteTasksByJourneyId(journeyId: String)
 }
@@ -27,6 +29,7 @@ class TaskRepositoryImpl(
     private val database: DoNextDatabase
 ) : TaskRepository {
 
+    override var onTasksChanged: (() -> Unit)? = null
     private val queries = database.doNextDatabaseQueries
 
     override fun getAllTasks(): Flow<List<Task>> =
@@ -127,6 +130,8 @@ class TaskRepositoryImpl(
             updatedAt = task.updatedAt,
             priority = task.priority?.name
         )
+        onTasksChanged?.invoke()
+        Unit
     }
 
     override suspend fun updateTask(task: Task) = withContext(Dispatchers.IO) {
@@ -142,15 +147,42 @@ class TaskRepositoryImpl(
             priority = task.priority?.name,
             id = task.id
         )
+        onTasksChanged?.invoke()
+        Unit
+    }
+
+    override suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean) = withContext(Dispatchers.IO) {
+        val dbTask = queries.selectTaskById(taskId).executeAsOneOrNull() ?: return@withContext
+        val currentCompleted = dbTask.isCompleted == 1L
+        if (currentCompleted == isCompleted) return@withContext
+
+        queries.updateTask(
+            title = dbTask.title,
+            description = dbTask.description,
+            journeyId = dbTask.journeyId,
+            scheduledDate = dbTask.scheduledDate,
+            scheduledTime = dbTask.scheduledTime,
+            isIncludedInToday = dbTask.isIncludedInToday,
+            isCompleted = if (isCompleted) 1L else 0L,
+            updatedAt = dbTask.updatedAt,
+            priority = dbTask.priority,
+            id = taskId
+        )
+        onTasksChanged?.invoke()
+        Unit
     }
 
     override suspend fun deleteTask(id: String) = withContext(Dispatchers.IO) {
         queries.deleteTask(id)
+        onTasksChanged?.invoke()
+        Unit
     }
 
     override suspend fun deleteTasksByJourneyId(journeyId: String) = withContext(Dispatchers.IO) {
         if (journeyId == Journey.OTHER_TASKS_ID) return@withContext
         queries.deleteTasksByJourneyId(journeyId)
+        onTasksChanged?.invoke()
+        Unit
     }
 
     private fun List<Task>.sortedWithPriorityAndDeadline(): List<Task> {

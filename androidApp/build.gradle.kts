@@ -27,6 +27,8 @@ kotlin {
             implementation(libs.navigation.compose)
             implementation(libs.koin.android)
             implementation(libs.koin.compose)
+            implementation(libs.glance.appwidget)
+            implementation(libs.glance.material3)
         }
     }
 }

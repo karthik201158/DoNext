@@ -10,6 +10,9 @@ import com.kartheek.donext.ui.edittask.EditTaskViewModel
 import com.kartheek.donext.ui.journeys.JourneysViewModel
 import com.kartheek.donext.ui.journeydetails.JourneyDetailsViewModel
 import com.kartheek.donext.ui.myday.MyDayViewModel
+import com.kartheek.donext.repository.TaskRepository
+import com.kartheek.donext.widget.TodayTasksWidgetReceiver
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.androidx.viewmodel.dsl.viewModelOf
@@ -33,6 +36,11 @@ class DoNextApplication : Application() {
             androidLogger()
             androidContext(this@DoNextApplication)
             modules(sharedModule, appModule)
+        }
+
+        val taskRepository: TaskRepository = get()
+        taskRepository.onTasksChanged = {
+            TodayTasksWidgetReceiver.updateWidgets(this@DoNextApplication)
         }
     }
 }

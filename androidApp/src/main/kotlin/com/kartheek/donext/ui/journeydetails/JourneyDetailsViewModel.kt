@@ -147,12 +147,7 @@ class JourneyDetailsViewModel(
     private fun toggleTaskCompletion(task: Task) {
         viewModelScope.launch {
             try {
-                taskRepository.updateTask(
-                    task.copy(
-                        isCompleted = !task.isCompleted,
-                        updatedAt = System.currentTimeMillis()
-                    )
-                )
+                taskRepository.setTaskCompleted(task.id, !task.isCompleted)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message ?: "Failed to update task") }
             }
