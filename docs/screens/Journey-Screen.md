@@ -138,8 +138,8 @@ Requirements:
 
 Requirements:
 
-- Do not treat Other Tasks as a user-created Journey.
-- Do not display it as a normal Journey in this list.
+- Display Other Tasks along with all user-created Journeys when it has 1 or more tasks.
+- If Other Tasks has 0 tasks, do not display it in the Journeys screen list.
 - Tasks under Other Tasks must continue to work correctly in My Day.
 
 ## 5. Empty State

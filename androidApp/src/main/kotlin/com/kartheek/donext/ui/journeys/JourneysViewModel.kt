@@ -75,14 +75,18 @@ class JourneysViewModel(
                 journeyRepository.getAllJourneys(),
                 taskRepository.getAllTasks()
             ) { journeys, tasks ->
-                val userJourneys = journeys.filter { it.id != Journey.OTHER_TASKS_ID }
-                userJourneys.map { journey ->
+                journeys.mapNotNull { journey ->
                     val journeyTasks = tasks.filter { it.journeyId == journey.id }
-                    JourneyWithCounts(
-                        journey = journey,
-                        totalTasksCount = journeyTasks.size,
-                        completedTasksCount = journeyTasks.count { it.isCompleted }
-                    )
+                    val totalTasksCount = journeyTasks.size
+                    if (journey.id == Journey.OTHER_TASKS_ID && totalTasksCount == 0) {
+                        null
+                    } else {
+                        JourneyWithCounts(
+                            journey = journey,
+                            totalTasksCount = totalTasksCount,
+                            completedTasksCount = journeyTasks.count { it.isCompleted }
+                        )
+                    }
                 }
             }
             .catch { e ->

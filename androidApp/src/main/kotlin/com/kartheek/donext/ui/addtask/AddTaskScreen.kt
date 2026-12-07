@@ -24,6 +24,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,8 +181,17 @@ fun AddTaskScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            val formattedDate = remember(state.scheduledDate) {
+                                state.scheduledDate?.let { dateStr ->
+                                    try {
+                                        LocalDate.parse(dateStr).format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+                                    } catch (_: Exception) {
+                                        dateStr
+                                    }
+                                }
+                            }
                             Text(
-                                text = state.scheduledDate ?: "No date selected",
+                                text = formattedDate ?: "No date selected",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (state.scheduledDate != null) FontWeight.Medium else FontWeight.Normal
                             )
@@ -257,6 +267,16 @@ fun AddTaskScreen(
             )
 
             // Add to Today's Plan Toggle Card
+            // Add to Today's Plan Toggle Card
+            val isTodayDate = remember(state.scheduledDate) {
+                if (state.scheduledDate == null) true
+                else try {
+                    LocalDate.parse(state.scheduledDate).isEqual(LocalDate.now())
+                } catch (_: Exception) {
+                    true
+                }
+            }
+
             OutlinedCard(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -272,17 +292,19 @@ fun AddTaskScreen(
                         Text(
                             text = "Add to Today's Plan",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isTodayDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                         )
                         Text(
-                            text = "Task will appear in My Day screen",
+                            text = if (isTodayDate) "Task will appear in My Day screen" else "Only available when deadline is Today",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (isTodayDate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                         )
                     }
                     Switch(
                         checked = state.isIncludedInToday,
-                        onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) }
+                        onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) },
+                        enabled = isTodayDate
                     )
                 }
             }

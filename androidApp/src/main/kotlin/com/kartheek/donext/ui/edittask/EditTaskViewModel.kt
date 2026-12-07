@@ -152,10 +152,22 @@ class EditTaskViewModel(
         }
     }
 
+    private fun isTodayDate(dateStr: String?): Boolean {
+        if (dateStr == null) return true
+        return try {
+            val date = LocalDate.parse(dateStr)
+            date.isEqual(LocalDate.now())
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     private fun handleDateSelected(date: String?) {
-        _state.update {
-            val newState = it.copy(
+        _state.update { currentState ->
+            val isToday = isTodayDate(date)
+            val newState = currentState.copy(
                 scheduledDate = date,
+                isIncludedInToday = if (isToday) currentState.isIncludedInToday else false,
                 userHasEditedDateManually = true
             )
             newState.copy(hasChanges = hasChanges(newState))
@@ -178,10 +190,13 @@ class EditTaskViewModel(
 
     private fun handleTodayPlanToggled(enabled: Boolean) {
         _state.update { currentState ->
+            if (enabled && !isTodayDate(currentState.scheduledDate)) {
+                return@update currentState
+            }
             val updatedDate = if (enabled) {
                 getTodayDateString()
             } else {
-                null
+                currentState.scheduledDate
             }
             val newState = currentState.copy(
                 isIncludedInToday = enabled,
