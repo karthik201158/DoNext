@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -23,6 +25,7 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -59,6 +62,9 @@ class TodayTasksWidget : GlanceAppWidget(), KoinComponent {
         private val SMALL_SQUARE = DpSize(100.dp, 100.dp)
         private val MEDIUM_HORIZONTAL = DpSize(220.dp, 100.dp)
         private val LARGE_SQUARE = DpSize(220.dp, 200.dp)
+        
+        // Key generator to store local widget checkbox states instantly
+        fun getTaskCheckedKey(taskId: String) = booleanPreferencesKey("checked_$taskId")
     }
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
@@ -253,13 +259,19 @@ private fun TaskRowItem(
             .padding(vertical = 6.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val prefs = currentState<Preferences>()
+        val localCheckedState = prefs[TodayTasksWidget.getTaskCheckedKey(task.id)]
+        
+        // IMPORTANT: We must explicitly handle the exact states. 
+        // If localCheckedState is null, it means there is NO local override, so strictly use the DB state.
+        val isActuallyChecked = if (localCheckedState != null) localCheckedState else task.isCompleted
+
         CheckBox(
-            checked = task.isCompleted,
+            checked = isActuallyChecked,
             onCheckedChange = actionRunCallback<ToggleTaskActionCallback>(
                 actionParametersOf(
                     ActionParameters.Key<String>("task_id_${task.id}") to task.id,
-                    ToggleTaskActionCallback.TaskIdKey to task.id,
-                    ToggleTaskActionCallback.DesiredStateKey to !task.isCompleted
+                    ToggleTaskActionCallback.TaskIdKey to task.id
                 )
             ),
             modifier = GlanceModifier.padding(end = 8.dp)

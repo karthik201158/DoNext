@@ -4,8 +4,12 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.action.ToggleableStateKey
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.kartheek.donext.repository.TaskRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -20,25 +24,37 @@ class ToggleTaskActionCallback : ActionCallback, KoinComponent {
     ) {
         val taskId = parameters[TaskIdKey] ?: return
         
-        // In Glance 1.1.0, relying on ToggleableStateKey can cause glitchy state inversions 
-        // with CheckBox. Instead, we pass the *desired* boolean target manually as a custom parameter.
-        val desiredCompleted = parameters[DesiredStateKey] ?: return
+        // 1. Get the EXACT state the checkbox was just toggled to by the user
+        val isChecked = parameters[ToggleableStateKey] ?: return
 
-        try {
-            taskRepository.setTaskCompleted(taskId, desiredCompleted)
-        } catch (_: Exception) {
-            return
+        // --- STEP 1: IMMEDIATELY UPDATE WIDGET UI ---
+        // We write the new state directly to the widget's internal preferences so the UI updates instantly
+        updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+            prefs.toMutablePreferences().apply {
+                this[TodayTasksWidget.getTaskCheckedKey(taskId)] = isChecked
+            }
         }
+        TodayTasksWidget().update(context, glanceId)
 
-        try {
-            TodayTasksWidget().updateAll(context)
-        } catch (_: Exception) {
-            // Suppress widget update errors
+        // --- STEP 2: UPDATE THE DATABASE ---
+        mutex.withLock {
+            val task = taskRepository.getTaskById(taskId) ?: return@withLock
+            
+            if (task.isCompleted != isChecked) {
+                // We update the DB without firing the onTasksChanged callback
+                // to prevent it from forcefully overwriting our instant UI update
+                taskRepository.updateTaskSilently(
+                    task.copy(
+                        isCompleted = isChecked,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+            }
         }
     }
 
     companion object {
         val TaskIdKey = ActionParameters.Key<String>("task_id")
-        val DesiredStateKey = ActionParameters.Key<Boolean>("desired_state")
+        private val mutex = Mutex()
     }
 }

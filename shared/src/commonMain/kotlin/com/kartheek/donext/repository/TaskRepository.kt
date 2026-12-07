@@ -20,6 +20,7 @@ interface TaskRepository {
     suspend fun getTaskById(id: String): Task?
     suspend fun insertTask(task: Task)
     suspend fun updateTask(task: Task)
+    suspend fun updateTaskSilently(task: Task)
     suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean)
     suspend fun deleteTask(id: String)
     suspend fun deleteTasksByJourneyId(journeyId: String)
@@ -148,6 +149,22 @@ class TaskRepositoryImpl(
             id = task.id
         )
         onTasksChanged?.invoke()
+        Unit
+    }
+
+    override suspend fun updateTaskSilently(task: Task) = withContext(Dispatchers.IO) {
+        queries.updateTask(
+            title = task.title,
+            description = task.description,
+            journeyId = task.journeyId,
+            scheduledDate = task.scheduledDate,
+            scheduledTime = task.scheduledTime,
+            isIncludedInToday = if (task.isIncludedInToday) 1L else 0L,
+            isCompleted = if (task.isCompleted) 1L else 0L,
+            updatedAt = task.updatedAt,
+            priority = task.priority?.name,
+            id = task.id
+        )
         Unit
     }
 

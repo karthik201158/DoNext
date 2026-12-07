@@ -37,6 +37,10 @@ class FakeTaskRepository : TaskRepository {
         onTasksChanged?.invoke()
     }
 
+    override suspend fun updateTaskSilently(task: Task) {
+        tasksFlow.value = tasksFlow.value.map { if (it.id == task.id) task else it }
+    }
+
     override suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean) {
         val task = getTaskById(taskId) ?: return
         if (task.isCompleted == isCompleted) return

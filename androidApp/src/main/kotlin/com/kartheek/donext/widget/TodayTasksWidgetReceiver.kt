@@ -7,7 +7,13 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 
 class TodayTasksWidgetReceiver : GlanceAppWidgetReceiver() {
 
@@ -23,9 +29,8 @@ class TodayTasksWidgetReceiver : GlanceAppWidgetReceiver() {
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    TodayTasksWidget().updateAll(context)
-                } catch (_: Exception) {
-                    // Suppress widget update errors on system broadcast
+                    // On system time changes, we also want to wipe local state and refresh
+                    updateWidgets(context)
                 } finally {
                     pendingResult.finish()
                 }
@@ -34,10 +39,31 @@ class TodayTasksWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 
     companion object {
+        private var updateJob: Job? = null
+
         fun updateWidgets(context: Context) {
-            CoroutineScope(Dispatchers.IO).launch {
+            updateJob?.cancel()
+            updateJob = CoroutineScope(Dispatchers.IO).launch {
+                delay(600.milliseconds) // Debounce rapid widget updates
                 try {
-                    TodayTasksWidget().updateAll(context)
+                    // 1. Wipe out any local UI override memory first
+                    val manager = GlanceAppWidgetManager(context)
+                    val widget = TodayTasksWidget()
+                    val glanceIds = manager.getGlanceIds(widget.javaClass)
+                    
+                    glanceIds.forEach { glanceId ->
+                        updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+                            prefs.toMutablePreferences().apply {
+                                // Explicitly clear all keys rather than relying on clear() which can race
+                                this.asMap().keys.forEach { key ->
+                                    this.remove(key)
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Now force the widget to redraw using fresh DB data
+                    widget.updateAll(context)
                 } catch (_: Exception) {
                     // Suppress widget update errors
                 }
