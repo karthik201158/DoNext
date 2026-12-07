@@ -18,7 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kartheek.donext.model.Journey
+import com.kartheek.donext.model.Priority
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -122,6 +124,33 @@ fun AddTaskScreen(
                 onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) },
                 onAddJourneyClicked = onNavigateToAddJourney
             )
+            
+            // Priority Selector
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Priority (optional)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Priority.entries.forEach { priority ->
+                        val isSelected = state.priority == priority
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                val newPriority = if (isSelected) null else priority
+                                viewModel.onIntent(AddTaskIntent.PrioritySelected(newPriority))
+                            },
+                            label = { Text(priority.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
 
             // Date Selection Card Field
             OutlinedCard(
@@ -147,7 +176,7 @@ fun AddTaskScreen(
                         )
                         Column {
                             Text(
-                                text = "Date",
+                                text = "Deadline",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -214,6 +243,18 @@ fun AddTaskScreen(
                     }
                 }
             }
+
+            val currentLocalDate = remember { LocalDate.now() }
+            val formattedCreationDate = remember(currentLocalDate) {
+                currentLocalDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy"))
+            }
+
+            Text(
+                text = "Task Creation Date: $formattedCreationDate",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp)
+            )
 
             // Add to Today's Plan Toggle Card
             OutlinedCard(

@@ -5,8 +5,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +28,7 @@ fun JourneyDetailsScreen(
     viewModel: JourneyDetailsViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToAddTask: (String) -> Unit,
+    onNavigateToEditTask: (String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -58,6 +62,34 @@ fun JourneyDetailsScreen(
                 TextButton(
                     onClick = {
                         viewModel.handleIntent(JourneyDetailsIntent.CancelDeleteJourney)
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (uiState.taskToDelete != null) {
+        AlertDialog(
+            onDismissRequest = {
+                viewModel.handleIntent(JourneyDetailsIntent.CancelDeleteTask)
+            },
+            title = { Text("Delete Task?") },
+            text = { Text("Are you sure you want to delete this Task? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.handleIntent(JourneyDetailsIntent.ConfirmDeleteTask)
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.handleIntent(JourneyDetailsIntent.CancelDeleteTask)
                     }
                 ) {
                     Text("Cancel")
@@ -167,9 +199,15 @@ fun JourneyDetailsScreen(
                                 items(uiState.tasks, key = { it.id }) { task ->
                                     JourneyTaskItem(
                                         task = task,
-                                        onTaskCompletedChanged = {
+                                        onTaskClick = { onNavigateToEditTask(task.id) },
+                                        onMoveToTodayPlan = {
                                             viewModel.handleIntent(
-                                                JourneyDetailsIntent.ToggleTaskCompletion(task)
+                                                JourneyDetailsIntent.MoveToTodayPlan(task)
+                                            )
+                                        },
+                                        onDeleteTask = {
+                                            viewModel.handleIntent(
+                                                JourneyDetailsIntent.DeleteTaskClicked(task)
                                             )
                                         }
                                     )
@@ -184,41 +222,128 @@ fun JourneyDetailsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JourneyTaskItem(
     task: Task,
-    onTaskCompletedChanged: () -> Unit
+    onTaskClick: () -> Unit = {},
+    onMoveToTodayPlan: () -> Unit = {},
+    onDeleteTask: () -> Unit = {}
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        onClick = onTaskClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Checkbox(
-                checked = task.isCompleted,
-                onCheckedChange = { onTaskCompletedChanged() }
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 8.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.titleMedium,
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
+                    modifier = Modifier.weight(1f)
                 )
-                if (task.scheduledDate != null || task.scheduledTime != null) {
-                    val dateTimeStr = listOfNotNull(task.scheduledDate, task.scheduledTime).joinToString(" ")
-                    if (dateTimeStr.isNotEmpty()) {
-                        Text(
-                            text = dateTimeStr,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                IconButton(onClick = onDeleteTask) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Delete Task",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
+            }
+
+            val desc = task.description
+            if (!desc.isNullOrEmpty()) {
+                Text(
+                    text = desc,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            } else {
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+            
+            val priority = task.priority
+            if (priority != null) {
+                Surface(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(4.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DateRange,
+                    contentDescription = "Deadline Date",
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = task.scheduledDate ?: "No deadline",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                
+                val time = task.scheduledTime
+                if (time != null) {
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = "Deadline Time",
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = time,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            val isIncluded = task.isIncludedInToday
+            Button(
+                onClick = onMoveToTodayPlan,
+                enabled = !isIncluded,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isIncluded) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
+                    contentColor = if (isIncluded) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) {
+                Text(
+                    text = if (isIncluded) "In Today's Plan" else "Move to Today's Plan",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
     }

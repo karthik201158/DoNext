@@ -19,6 +19,8 @@ import com.kartheek.donext.ui.addjourney.AddJourneyScreen
 import com.kartheek.donext.ui.addjourney.AddJourneyViewModel
 import com.kartheek.donext.ui.addtask.AddTaskScreen
 import com.kartheek.donext.ui.addtask.AddTaskViewModel
+import com.kartheek.donext.ui.edittask.EditTaskScreen
+import com.kartheek.donext.ui.edittask.EditTaskViewModel
 import com.kartheek.donext.ui.journeydetails.JourneyDetailsScreen
 import com.kartheek.donext.ui.journeydetails.JourneyDetailsViewModel
 import com.kartheek.donext.ui.journeys.JourneysScreen
@@ -68,7 +70,10 @@ fun DoNextApp(onFinish: () -> Unit) {
                             }
                         },
                         onNavigateToAddTask = { navController.navigate("add_task") },
-                        onNavigateToAddJourney = { navController.navigate("add_journey") }
+                        onNavigateToAddJourney = { navController.navigate("add_journey") },
+                        onNavigateToEditTask = { taskId ->
+                            navController.navigate("edit_task/$taskId")
+                        }
                     )
                 }
                 composable("settings") {
@@ -124,6 +129,9 @@ fun DoNextApp(onFinish: () -> Unit) {
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToAddTask = { journeyId -> 
                             navController.navigate("add_task?journeyId=$journeyId")
+                        },
+                        onNavigateToEditTask = { taskId ->
+                            navController.navigate("edit_task/$taskId")
                         }
                     )
                 }
@@ -136,6 +144,23 @@ fun DoNextApp(onFinish: () -> Unit) {
                 ) {
                     val viewModel: AddTaskViewModel = koinViewModel()
                     AddTaskScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            if (!navController.popBackStack()) {
+                                onFinish()
+                            }
+                        },
+                        onNavigateToAddJourney = {
+                            navController.navigate("add_journey")
+                        }
+                    )
+                }
+                composable(
+                    route = "edit_task/{taskId}",
+                    arguments = listOf(navArgument("taskId") { type = NavType.StringType })
+                ) {
+                    val viewModel: EditTaskViewModel = koinViewModel()
+                    EditTaskScreen(
                         viewModel = viewModel,
                         onNavigateBack = {
                             if (!navController.popBackStack()) {

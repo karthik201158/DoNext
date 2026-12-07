@@ -4,9 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -30,12 +32,41 @@ fun MyDayScreen(
     onNavigateToJourneys: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAddTask: () -> Unit,
-    onNavigateToAddJourney: () -> Unit = {}
+    onNavigateToAddJourney: () -> Unit = {},
+    onNavigateToEditTask: (String) -> Unit
 ) {
     val state by viewModel.state.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(MyDayIntent.LoadTasks)
+    }
+
+    state.taskToDelete?.let { task ->
+        AlertDialog(
+            onDismissRequest = {
+                viewModel.onIntent(MyDayIntent.CancelDeleteTask)
+            },
+            title = { Text("Delete Task?") },
+            text = { Text("Are you sure you want to delete this Task? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.onIntent(MyDayIntent.ConfirmDeleteTask)
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.onIntent(MyDayIntent.CancelDeleteTask)
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -178,7 +209,10 @@ fun MyDayScreen(
                                         }
                                     },
                                     onClick = {
-                                        // Navigate to task details eventually
+                                        onNavigateToEditTask(task.id)
+                                    },
+                                    onDeleteClick = {
+                                        viewModel.onIntent(MyDayIntent.DeleteTaskClicked(task))
                                     }
                                 )
                             }
@@ -194,7 +228,8 @@ fun MyDayScreen(
 fun TaskItem(
     task: Task,
     onCheckedChange: (Boolean) -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -234,6 +269,23 @@ fun TaskItem(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                
+                val priority = task.priority
+                if (priority != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                
                 val time = task.scheduledTime
                 if (!time.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -243,6 +295,13 @@ fun TaskItem(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+            IconButton(onClick = onDeleteClick) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Delete Task",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

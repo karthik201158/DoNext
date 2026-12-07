@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kartheek.donext.model.Journey
+import com.kartheek.donext.model.Priority
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
@@ -29,6 +30,7 @@ data class AddTaskState(
     val scheduledTime: String? = null,
     val isIncludedInToday: Boolean = true,
     val titleError: String? = null,
+    val priority: Priority? = null,
     val isSaving: Boolean = false,
     val showDiscardDialog: Boolean = false,
     val userHasEditedDateManually: Boolean = false
@@ -41,6 +43,7 @@ sealed interface AddTaskIntent {
     data class JourneySelected(val journeyId: String) : AddTaskIntent
     data class DateSelected(val date: String?) : AddTaskIntent
     data class TimeSelected(val time: String?) : AddTaskIntent
+    data class PrioritySelected(val priority: Priority?) : AddTaskIntent
     data class TodayPlanToggled(val enabled: Boolean) : AddTaskIntent
     data object SaveTaskClicked : AddTaskIntent
     data object CancelClicked : AddTaskIntent
@@ -83,6 +86,7 @@ class AddTaskViewModel(
             is AddTaskIntent.JourneySelected -> handleJourneySelected(intent.journeyId)
             is AddTaskIntent.DateSelected -> handleDateSelected(intent.date)
             is AddTaskIntent.TimeSelected -> handleTimeSelected(intent.time)
+            is AddTaskIntent.PrioritySelected -> handlePrioritySelected(intent.priority)
             is AddTaskIntent.TodayPlanToggled -> handleTodayPlanToggled(intent.enabled)
             is AddTaskIntent.SaveTaskClicked -> handleSaveTask()
             is AddTaskIntent.CancelClicked -> handleCancel()
@@ -90,6 +94,8 @@ class AddTaskViewModel(
             is AddTaskIntent.DismissDiscardDialogClicked -> handleDismissDiscardDialog()
         }
     }
+
+
 
     private fun getTodayDateString(): String {
         return LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -146,12 +152,16 @@ class AddTaskViewModel(
         _state.update { it.copy(scheduledTime = time) }
     }
 
+    private fun handlePrioritySelected(priority: Priority?) {
+        _state.update { it.copy(priority = priority) }
+    }
+
     private fun handleTodayPlanToggled(enabled: Boolean) {
         _state.update { currentState ->
-            val updatedDate = if (enabled && currentState.scheduledDate == null) {
+            val updatedDate = if (enabled) {
                 getTodayDateString()
             } else {
-                currentState.scheduledDate
+                null
             }
             currentState.copy(
                 isIncludedInToday = enabled,
@@ -186,7 +196,8 @@ class AddTaskViewModel(
                     isIncludedInToday = currentState.isIncludedInToday,
                     isCompleted = false,
                     createdAt = now,
-                    updatedAt = now
+                    updatedAt = now,
+                    priority = currentState.priority
                 )
                 taskRepository.insertTask(task)
                 _state.update { it.copy(isSaving = false) }
@@ -202,7 +213,8 @@ class AddTaskViewModel(
         val hasChanges = currentState.title.isNotBlank() ||
                 currentState.description.isNotBlank() ||
                 currentState.userHasEditedDateManually ||
-                currentState.scheduledTime != null
+                currentState.scheduledTime != null ||
+                currentState.priority != null
 
         if (hasChanges) {
             _state.update { it.copy(showDiscardDialog = true) }

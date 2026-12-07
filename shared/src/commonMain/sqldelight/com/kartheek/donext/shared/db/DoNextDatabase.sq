@@ -19,6 +19,7 @@ CREATE TABLE Task (
     isCompleted INTEGER NOT NULL DEFAULT 0,
     createdAt INTEGER NOT NULL,
     updatedAt INTEGER NOT NULL,
+    priority TEXT,
     FOREIGN KEY (journeyId) REFERENCES Journey(id)
 );
 
@@ -58,8 +59,9 @@ INSERT OR REPLACE INTO Task (
     isIncludedInToday,
     isCompleted,
     createdAt,
-    updatedAt
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    updatedAt,
+    priority
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateTask:
 UPDATE Task
@@ -70,7 +72,8 @@ SET title = ?,
     scheduledTime = ?,
     isIncludedInToday = ?,
     isCompleted = ?,
-    updatedAt = ?
+    updatedAt = ?,
+    priority = ?
 WHERE id = ?;
 
 deleteTask:

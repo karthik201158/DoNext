@@ -8,4 +8,7 @@ sealed interface MyDayIntent {
     data class TaskUnchecked(val task: Task) : MyDayIntent
     data object AddTaskClicked : MyDayIntent
     data object AddJourneyClicked : MyDayIntent
+    data class DeleteTaskClicked(val task: Task) : MyDayIntent
+    data object ConfirmDeleteTask : MyDayIntent
+    data object CancelDeleteTask : MyDayIntent
 }

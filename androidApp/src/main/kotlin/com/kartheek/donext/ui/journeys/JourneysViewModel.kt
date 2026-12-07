@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -50,6 +52,12 @@ class JourneysViewModel(
     private val _effect = Channel<JourneysEffect>(Channel.BUFFERED)
     val effect: Flow<JourneysEffect> = _effect.receiveAsFlow()
 
+    private var loadJourneysJob: Job? = null
+
+    init {
+        loadJourneys()
+    }
+
     fun onIntent(intent: JourneysIntent) {
         when (intent) {
             is JourneysIntent.LoadJourneys -> loadJourneys()
@@ -60,35 +68,36 @@ class JourneysViewModel(
     }
 
     private fun loadJourneys() {
-        _state.update { it.copy(isLoading = true, errorMessage = null) }
-        viewModelScope.launch {
-            try {
-                combine(
-                    journeyRepository.getAllJourneys(),
-                    taskRepository.getAllTasks()
-                ) { journeys, tasks ->
-                    val userJourneys = journeys.filter { it.id != Journey.OTHER_TASKS_ID }
-                    userJourneys.map { journey ->
-                        val journeyTasks = tasks.filter { it.journeyId == journey.id }
-                        JourneyWithCounts(
-                            journey = journey,
-                            totalTasksCount = journeyTasks.size,
-                            completedTasksCount = journeyTasks.count { it.isCompleted }
-                        )
-                    }
-                }.collect { journeysWithCounts ->
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            journeys = journeysWithCounts
-                        )
-                    }
+        loadJourneysJob?.cancel()
+        loadJourneysJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            combine(
+                journeyRepository.getAllJourneys(),
+                taskRepository.getAllTasks()
+            ) { journeys, tasks ->
+                val userJourneys = journeys.filter { it.id != Journey.OTHER_TASKS_ID }
+                userJourneys.map { journey ->
+                    val journeyTasks = tasks.filter { it.journeyId == journey.id }
+                    JourneyWithCounts(
+                        journey = journey,
+                        totalTasksCount = journeyTasks.size,
+                        completedTasksCount = journeyTasks.count { it.isCompleted }
+                    )
                 }
-            } catch (e: Exception) {
+            }
+            .catch { e ->
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load journeys. Please try again."
+                        errorMessage = e.message ?: "Failed to load journeys. Please try again."
+                    )
+                }
+            }
+            .collect { journeysWithCounts ->
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        journeys = journeysWithCounts
                     )
                 }
             }

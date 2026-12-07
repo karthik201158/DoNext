@@ -1,12 +1,15 @@
 package com.kartheek.donext.repository
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.shared.db.DoNextDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 interface JourneyRepository {
@@ -22,39 +25,44 @@ class JourneyRepositoryImpl(
 
     private val queries = database.doNextDatabaseQueries
 
-    override fun getAllJourneys(): Flow<List<Journey>> = flow {
-        val dbJourneys = queries.selectAllJourneys().executeAsList().map { dbJourney ->
-            Journey(
-                id = dbJourney.id,
-                name = dbJourney.name,
-                description = dbJourney.description,
-                createdAt = dbJourney.createdAt
-            )
-        }
-        val journeys = if (dbJourneys.none { it.id == Journey.OTHER_TASKS_ID }) {
-            listOf(Journey.OTHER_TASKS) + dbJourneys
-        } else {
-            dbJourneys
-        }
-        emit(journeys)
-    }.flowOn(Dispatchers.IO)
+    override fun getAllJourneys(): Flow<List<Journey>> =
+        queries.selectAllJourneys()
+            .asFlow()
+            .mapToList(Dispatchers.IO)
+            .map { dbJourneys ->
+                val journeys = dbJourneys.map { dbJourney ->
+                    Journey(
+                        id = dbJourney.id,
+                        name = dbJourney.name,
+                        description = dbJourney.description,
+                        createdAt = dbJourney.createdAt
+                    )
+                }
+                if (journeys.none { it.id == Journey.OTHER_TASKS_ID }) {
+                    listOf(Journey.OTHER_TASKS) + journeys
+                } else {
+                    journeys
+                }
+            }
 
-    override fun getJourneyById(id: String): Flow<Journey?> = flow {
+    override fun getJourneyById(id: String): Flow<Journey?> =
         if (id == Journey.OTHER_TASKS_ID) {
-            emit(Journey.OTHER_TASKS)
-            return@flow
+            flowOf(Journey.OTHER_TASKS)
+        } else {
+            queries.selectJourneyById(id)
+                .asFlow()
+                .mapToOneOrNull(Dispatchers.IO)
+                .map { dbJourney ->
+                    dbJourney?.let {
+                        Journey(
+                            id = it.id,
+                            name = it.name,
+                            description = it.description,
+                            createdAt = it.createdAt
+                        )
+                    }
+                }
         }
-        val dbJourney = queries.selectJourneyById(id).executeAsOneOrNull()
-        val journey = dbJourney?.let {
-            Journey(
-                id = it.id,
-                name = it.name,
-                description = it.description,
-                createdAt = it.createdAt
-            )
-        }
-        emit(journey)
-    }.flowOn(Dispatchers.IO)
 
     override suspend fun insertJourney(journey: Journey) = withContext(Dispatchers.IO) {
         queries.insertJourney(

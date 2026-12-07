@@ -6,11 +6,12 @@ import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -25,7 +26,8 @@ data class MyDayState(
     val journeyTasks: List<JourneyTasks> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null,
-    val todayDateFormatted: String = ""
+    val todayDateFormatted: String = "",
+    val taskToDelete: Task? = null
 )
 
 class MyDayViewModel(
@@ -35,6 +37,8 @@ class MyDayViewModel(
 
     private val _state = MutableStateFlow(MyDayState(isLoading = true))
     val state: StateFlow<MyDayState> = _state.asStateFlow()
+
+    private var loadTasksJob: Job? = null
 
     init {
         updateDateString()
@@ -47,7 +51,8 @@ class MyDayViewModel(
     }
 
     private fun loadTasks() {
-        viewModelScope.launch {
+        loadTasksJob?.cancel()
+        loadTasksJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             val todayIso = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
             
@@ -89,26 +94,36 @@ class MyDayViewModel(
             is MyDayIntent.AddJourneyClicked -> {
                 // Handled in UI navigation
             }
+            is MyDayIntent.DeleteTaskClicked -> {
+                _state.update { it.copy(taskToDelete = intent.task) }
+            }
+            is MyDayIntent.ConfirmDeleteTask -> {
+                confirmDeleteTask()
+            }
+            is MyDayIntent.CancelDeleteTask -> {
+                _state.update { it.copy(taskToDelete = null) }
+            }
+        }
+    }
+
+    private fun confirmDeleteTask() {
+        val task = _state.value.taskToDelete ?: return
+        _state.update { it.copy(taskToDelete = null) }
+        viewModelScope.launch {
+            try {
+                taskRepository.deleteTask(task.id)
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.message ?: "Failed to delete task") }
+            }
         }
     }
 
     private fun updateTaskCompletion(task: Task, isCompleted: Boolean) {
         viewModelScope.launch {
             try {
-                _state.update { currentState ->
-                    val updatedJourneyTasks = currentState.journeyTasks.map { group ->
-                        group.copy(
-                            tasks = group.tasks.map {
-                                if (it.id == task.id) it.copy(isCompleted = isCompleted) else it
-                            }
-                        )
-                    }
-                    currentState.copy(journeyTasks = updatedJourneyTasks)
-                }
                 taskRepository.updateTask(task.copy(isCompleted = isCompleted, updatedAt = System.currentTimeMillis()))
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: "Failed to update task") }
-                loadTasks()
             }
         }
     }
