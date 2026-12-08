@@ -5,6 +5,7 @@ import com.kartheek.donext.data.AndroidDatabaseDriverFactory
 import com.kartheek.donext.data.DatabaseDriverFactory
 import com.kartheek.donext.di.sharedModule
 import com.kartheek.donext.ui.addjourney.AddJourneyViewModel
+import com.kartheek.donext.ui.editjourney.EditJourneyViewModel
 import com.kartheek.donext.ui.addtask.AddTaskViewModel
 import com.kartheek.donext.ui.edittask.EditTaskViewModel
 import com.kartheek.donext.ui.journeys.JourneysViewModel
@@ -24,6 +25,7 @@ val appModule = module {
     viewModelOf(::AddTaskViewModel)
     viewModelOf(::EditTaskViewModel)
     viewModelOf(::AddJourneyViewModel)
+    viewModelOf(::EditJourneyViewModel)
     viewModelOf(::JourneysViewModel)
     viewModelOf(::MyDayViewModel)
     viewModelOf(::JourneyDetailsViewModel)

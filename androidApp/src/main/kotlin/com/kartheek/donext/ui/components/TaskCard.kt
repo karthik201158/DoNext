@@ -305,62 +305,25 @@ private fun StandardTaskCardContent(
 ) {
     val isCompleted = task.isCompleted
     val isOverdue = !overdueText.isNullOrEmpty()
+    val priority = task.priority
+    val hasPriority = priority != null
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        val priority = task.priority
-        val hasPriority = priority != null
-
-        // 1. Checkbox + Task Title & Priority Badge
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (showCheckbox && onCheckedChange != null) {
-                Checkbox(
-                    checked = isCompleted,
-                    onCheckedChange = onCheckedChange,
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-            }
-
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isCompleted) FontWeight.Normal else FontWeight.Bold,
-                textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-
-            if (hasPriority) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = if (isCompleted) {
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    }
-                ) {
-                    Text(
-                        text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isCompleted) {
-                            MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
-        }
+        // 1. Task Title
+        Text(
+            text = task.title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (isCompleted) FontWeight.Normal else FontWeight.Bold,
+            textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+            color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         val desc = task.description
         val hasDescription = !desc.isNullOrEmpty()
@@ -386,8 +349,7 @@ private fun StandardTaskCardContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isCompleted) 0.7f else 1f),
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (showCheckbox) Modifier.padding(start = 40.dp) else Modifier
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -397,8 +359,7 @@ private fun StandardTaskCardContent(
             Spacer(modifier = Modifier.height(deadlineSpacerHeight))
 
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = if (showCheckbox) Modifier.padding(start = 40.dp) else Modifier
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!date.isNullOrEmpty()) {
                     Icon(
@@ -453,15 +414,22 @@ private fun StandardTaskCardContent(
             }
         }
 
-        // 4. Action buttons / Status label row (Move to Today's Plan, Status Label & Delete)
-        if (showTaskStatus || onDeleteTask != null) {
+        // 4. Bottom row: Checkbox, Status badge / Move to Today's Plan, Priority badge, Delete Icon
+        if (showCheckbox || showTaskStatus || hasPriority || onDeleteTask != null) {
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (showCheckbox && onCheckedChange != null) {
+                    Checkbox(
+                        checked = isCompleted,
+                        onCheckedChange = onCheckedChange,
+                        modifier = Modifier.offset(x = (-12).dp)
+                    )
+                }
+
                 if (showTaskStatus) {
                     when {
                         isCompleted -> {
@@ -497,6 +465,7 @@ private fun StandardTaskCardContent(
                                 Button(
                                     onClick = onMoveToTodayPlan,
                                     shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -504,18 +473,44 @@ private fun StandardTaskCardContent(
                                 ) {
                                     Text(
                                         text = "Move to Today's Plan",
-                                        style = MaterialTheme.typography.labelLarge
+                                        style = MaterialTheme.typography.labelMedium
                                     )
                                 }
                             }
                         }
                     }
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
 
+                if (hasPriority) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (isCompleted) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        }
+                    ) {
+                        Text(
+                            text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isCompleted) {
+                                MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                            } else {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            },
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
                 if (onDeleteTask != null) {
-                    IconButton(onClick = onDeleteTask) {
+                    IconButton(
+                        onClick = onDeleteTask,
+                        modifier = Modifier.offset(x = 12.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Delete,
                             contentDescription = "Delete Task",

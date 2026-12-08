@@ -21,6 +21,8 @@ import androidx.navigation.navArgument
 import com.kartheek.donext.ui.SettingsScreenPlaceholder
 import com.kartheek.donext.ui.addjourney.AddJourneyScreen
 import com.kartheek.donext.ui.addjourney.AddJourneyViewModel
+import com.kartheek.donext.ui.editjourney.EditJourneyScreen
+import com.kartheek.donext.ui.editjourney.EditJourneyViewModel
 import com.kartheek.donext.ui.addtask.AddTaskScreen
 import com.kartheek.donext.ui.addtask.AddTaskViewModel
 import com.kartheek.donext.ui.edittask.EditTaskScreen
@@ -181,6 +183,9 @@ fun DoNextApp(
                     JourneyDetailsScreen(
                         viewModel = viewModel,
                         onNavigateBack = { navController.popBackStack() },
+                        onNavigateToEditJourney = { journeyId ->
+                            navController.navigate("edit_journey/$journeyId")
+                        },
                         onNavigateToAddTask = { journeyId ->
                             navController.navigate("add_task?journeyId=$journeyId")
                         },
@@ -229,6 +234,20 @@ fun DoNextApp(
                 composable("add_journey") {
                     val viewModel: AddJourneyViewModel = koinViewModel()
                     AddJourneyScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            if (!navController.popBackStack()) {
+                                onFinish()
+                            }
+                        }
+                    )
+                }
+                composable(
+                    route = "edit_journey/{journeyId}",
+                    arguments = listOf(navArgument("journeyId") { type = NavType.StringType })
+                ) {
+                    val viewModel: EditJourneyViewModel = koinViewModel()
+                    EditJourneyScreen(
                         viewModel = viewModel,
                         onNavigateBack = {
                             if (!navController.popBackStack()) {

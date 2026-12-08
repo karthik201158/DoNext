@@ -16,6 +16,7 @@ interface JourneyRepository {
     fun getAllJourneys(): Flow<List<Journey>>
     fun getJourneyById(id: String): Flow<Journey?>
     suspend fun insertJourney(journey: Journey)
+    suspend fun updateJourney(journey: Journey)
     suspend fun deleteJourney(id: String)
 }
 
@@ -65,6 +66,16 @@ class JourneyRepositoryImpl(
         }
 
     override suspend fun insertJourney(journey: Journey) = withContext(Dispatchers.IO) {
+        queries.insertJourney(
+            id = journey.id,
+            name = journey.name,
+            description = journey.description,
+            createdAt = journey.createdAt
+        )
+    }
+
+    override suspend fun updateJourney(journey: Journey) = withContext(Dispatchers.IO) {
+        if (journey.id == Journey.OTHER_TASKS_ID) return@withContext
         queries.insertJourney(
             id = journey.id,
             name = journey.name,

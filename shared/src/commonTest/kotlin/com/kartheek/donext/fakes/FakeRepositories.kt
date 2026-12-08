@@ -71,7 +71,19 @@ class FakeJourneyRepository(
     }
 
     override suspend fun insertJourney(journey: Journey) {
-        journeysFlow.value = journeysFlow.value + journey
+        val index = journeysFlow.value.indexOfFirst { it.id == journey.id }
+        if (index >= 0) {
+            val list = journeysFlow.value.toMutableList()
+            list[index] = journey
+            journeysFlow.value = list
+        } else {
+            journeysFlow.value = journeysFlow.value + journey
+        }
+    }
+
+    override suspend fun updateJourney(journey: Journey) {
+        if (journey.id == Journey.OTHER_TASKS_ID) return
+        insertJourney(journey)
     }
 
     override suspend fun deleteJourney(id: String) {

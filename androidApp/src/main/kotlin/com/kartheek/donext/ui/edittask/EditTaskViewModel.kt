@@ -90,13 +90,21 @@ class EditTaskViewModel(
             val task = taskRepository.getTaskById(taskId)
             if (task != null) {
                 _state.update {
+                    val isToday = isTodayDate(task.scheduledDate)
+                    val isIncludedInToday = if (task.scheduledDate == null) {
+                        false
+                    } else if (isToday) {
+                        task.isIncludedInToday
+                    } else {
+                        false
+                    }
                     it.copy(
                         title = task.title,
                         description = task.description ?: "",
                         selectedJourneyId = task.journeyId,
                         scheduledDate = task.scheduledDate,
                         scheduledTime = task.scheduledTime,
-                        isIncludedInToday = task.isIncludedInToday,
+                        isIncludedInToday = isIncludedInToday,
                         priority = task.priority,
                         isLoading = false,
                         originalTask = task
@@ -153,12 +161,12 @@ class EditTaskViewModel(
     }
 
     private fun isTodayDate(dateStr: String?): Boolean {
-        if (dateStr == null) return true
+        if (dateStr == null) return false
         return try {
             val date = LocalDate.parse(dateStr)
             date.isEqual(LocalDate.now())
         } catch (_: Exception) {
-            true
+            false
         }
     }
 
@@ -167,7 +175,7 @@ class EditTaskViewModel(
             val isToday = isTodayDate(date)
             val newState = currentState.copy(
                 scheduledDate = date,
-                isIncludedInToday = if (isToday) currentState.isIncludedInToday else false,
+                isIncludedInToday = isToday,
                 userHasEditedDateManually = true
             )
             newState.copy(hasChanges = hasChanges(newState))
@@ -190,13 +198,13 @@ class EditTaskViewModel(
 
     private fun handleTodayPlanToggled(enabled: Boolean) {
         _state.update { currentState ->
-            if (enabled && !isTodayDate(currentState.scheduledDate)) {
+            if (enabled && currentState.scheduledDate != null && !isTodayDate(currentState.scheduledDate)) {
                 return@update currentState
             }
             val updatedDate = if (enabled) {
                 getTodayDateString()
             } else {
-                currentState.scheduledDate
+                null
             }
             val newState = currentState.copy(
                 isIncludedInToday = enabled,

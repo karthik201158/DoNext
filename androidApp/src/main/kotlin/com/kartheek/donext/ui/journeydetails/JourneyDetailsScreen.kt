@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
@@ -31,6 +32,7 @@ import com.kartheek.donext.ui.components.TaskCard
 fun JourneyDetailsScreen(
     viewModel: JourneyDetailsViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToEditJourney: (String) -> Unit = {},
     onNavigateToAddTask: (String) -> Unit,
     onNavigateToEditTask: (String) -> Unit,
 ) {
@@ -113,6 +115,9 @@ fun JourneyDetailsScreen(
                 },
                 actions = {
                     if (uiState.journey != null && !uiState.isOtherTasks) {
+                        IconButton(onClick = { onNavigateToEditJourney(uiState.journey!!.id) }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Edit Journey")
+                        }
                         IconButton(onClick = { viewModel.handleIntent(JourneyDetailsIntent.DeleteJourneyClicked) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete Journey")
                         }

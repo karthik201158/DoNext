@@ -267,13 +267,12 @@ fun AddTaskScreen(
             )
 
             // Add to Today's Plan Toggle Card
-            // Add to Today's Plan Toggle Card
-            val isTodayDate = remember(state.scheduledDate) {
+            val isTodayOrNoDate = remember(state.scheduledDate) {
                 if (state.scheduledDate == null) true
                 else try {
                     LocalDate.parse(state.scheduledDate).isEqual(LocalDate.now())
                 } catch (_: Exception) {
-                    true
+                    false
                 }
             }
 
@@ -293,18 +292,18 @@ fun AddTaskScreen(
                             text = "Add to Today's Plan",
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isTodayDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                         )
                         Text(
-                            text = if (isTodayDate) "Task will appear in My Day screen" else "Only available when deadline is Today",
+                            text = if (isTodayOrNoDate) "Task will appear in My Day screen" else "Only available when deadline is Today",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isTodayDate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                            color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                         )
                     }
                     Switch(
                         checked = state.isIncludedInToday,
                         onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) },
-                        enabled = isTodayDate
+                        enabled = isTodayOrNoDate
                     )
                 }
             }
