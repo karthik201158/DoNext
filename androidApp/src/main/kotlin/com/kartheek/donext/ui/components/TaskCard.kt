@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -25,6 +26,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 import androidx.compose.ui.graphics.vector.PathParser
+import com.kartheek.donext.model.TaskClarity
+import java.time.Instant
+import java.time.ZoneId
 
 private val ClockIconVector: ImageVector by lazy {
     ImageVector.Builder(
@@ -177,15 +181,41 @@ private fun CompactTaskCardContent(
             }
         }
 
-        // 2. Description below title (smaller, muted text, max 2 lines)
+        // 1.5 Task Clarity Status
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = contentStartPadding),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val isClear = task.clarity == TaskClarity.CLEAR
+            val clarityColor = if (isClear) Color(0xFF2E7D32) else Color(0xFFF57C00)
+            val clarityText = if (isClear) "Clear" else "Needs Clarity"
+            val clarityIcon = if (isClear) Icons.Filled.CheckCircle else Icons.Filled.Info
+
+            Icon(
+                imageVector = clarityIcon,
+                contentDescription = clarityText,
+                tint = clarityColor,
+                modifier = Modifier.size(12.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = clarityText,
+                style = MaterialTheme.typography.bodySmall,
+                color = clarityColor,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        // 2. Description below title (muted text)
         if (hasDescription) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = desc,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isCompleted) 0.6f else 0.8f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = contentStartPadding)
             )
         }
@@ -262,12 +292,18 @@ private fun CompactTaskCardContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isCompleted) {
+                    val completedDateStr = task.completedAt?.let {
+                        val date = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                        date.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+                    }
+                    val completedText = if (completedDateStr != null) "Completed on $completedDateStr" else "Completed"
+                    
                     Surface(
                         shape = RoundedCornerShape(4.dp),
                         color = Color(0xFFE8F5E9)
                     ) {
                         Text(
-                            text = "Completed",
+                            text = completedText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2E7D32),
@@ -313,17 +349,70 @@ private fun StandardTaskCardContent(
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        // 1. Task Title
-        Text(
-            text = task.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (isCompleted) FontWeight.Normal else FontWeight.Bold,
-            textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-            color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
-        )
+        // 1. Task Title & Priority Badge
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isCompleted) FontWeight.Normal else FontWeight.Bold,
+                textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+
+            if (hasPriority) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = if (isCompleted) {
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    }
+                ) {
+                    Text(
+                        text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isCompleted) {
+                            MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                        } else {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        },
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+
+        // 1.5 Task Clarity Status
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val isClear = task.clarity == TaskClarity.CLEAR
+            val clarityColor = if (isClear) Color(0xFF2E7D32) else Color(0xFFF57C00)
+            val clarityText = if (isClear) "Clear" else "Needs Clarity"
+            val clarityIcon = if (isClear) Icons.Filled.CheckCircle else Icons.Filled.Info
+            
+            Icon(
+                imageVector = clarityIcon,
+                contentDescription = clarityText,
+                tint = clarityColor,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = clarityText,
+                style = MaterialTheme.typography.labelMedium,
+                color = clarityColor,
+                fontWeight = FontWeight.Medium
+            )
+        }
 
         val desc = task.description
         val hasDescription = !desc.isNullOrEmpty()
@@ -341,15 +430,13 @@ private fun StandardTaskCardContent(
         val time = task.scheduledTime
         val hasDeadline = !date.isNullOrEmpty() || !time.isNullOrEmpty()
 
-        // 2. Task Description (max 2 lines)
+        // 2. Task Description
         if (hasDescription) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = desc,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isCompleted) 0.7f else 1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isCompleted) 0.7f else 1f)
             )
         }
 
@@ -414,8 +501,8 @@ private fun StandardTaskCardContent(
             }
         }
 
-        // 4. Bottom row: Checkbox, Status badge / Move to Today's Plan, Priority badge, Delete Icon
-        if (showCheckbox || showTaskStatus || hasPriority || onDeleteTask != null) {
+        // 4. Bottom row: Checkbox, Status badge / Move to Today's Plan, Delete Icon
+        if (showCheckbox || showTaskStatus || onDeleteTask != null) {
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
@@ -433,13 +520,19 @@ private fun StandardTaskCardContent(
                 if (showTaskStatus) {
                     when {
                         isCompleted -> {
+                            val completedDateStr = task.completedAt?.let {
+                                val date = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                                date.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+                            }
+                            val completedText = if (completedDateStr != null) "Completed on $completedDateStr" else "Completed"
+                            
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = Color(0xFFE8F5E9),
                                 contentColor = Color(0xFF2E7D32)
                             ) {
                                 Text(
-                                    text = "Completed",
+                                    text = completedText,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -481,28 +574,7 @@ private fun StandardTaskCardContent(
                     }
                 }
 
-                if (hasPriority) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = if (isCompleted) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        }
-                    ) {
-                        Text(
-                            text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isCompleted) {
-                                MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
-                            } else {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            },
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
+                // Priority was moved to the top row
 
                 Spacer(modifier = Modifier.weight(1f))
 

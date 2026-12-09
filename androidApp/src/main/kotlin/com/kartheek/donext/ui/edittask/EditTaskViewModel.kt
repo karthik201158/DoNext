@@ -7,6 +7,7 @@ import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Priority
 import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
+import com.kartheek.donext.model.TaskClarity
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
 import kotlinx.coroutines.channels.Channel
@@ -31,6 +32,7 @@ data class EditTaskState(
     val titleError: String? = null,
     val priority: Priority? = null,
     val repeatFrequency: RepeatFrequency = RepeatFrequency.NONE,
+    val clarity: TaskClarity = TaskClarity.CLEAR,
     val isSaving: Boolean = false,
     val showDiscardDialog: Boolean = false,
     val userHasEditedDateManually: Boolean = false,
@@ -47,6 +49,7 @@ sealed interface EditTaskIntent {
     data class TimeSelected(val time: String?) : EditTaskIntent
     data class PrioritySelected(val priority: Priority?) : EditTaskIntent
     data class RepeatFrequencySelected(val repeatFrequency: RepeatFrequency) : EditTaskIntent
+    data class ClaritySelected(val clarity: TaskClarity) : EditTaskIntent
     data class TodayPlanToggled(val enabled: Boolean) : EditTaskIntent
     data object SaveTaskClicked : EditTaskIntent
     data object CancelClicked : EditTaskIntent
@@ -110,6 +113,7 @@ class EditTaskViewModel(
                         isIncludedInToday = isIncludedInToday,
                         priority = task.priority,
                         repeatFrequency = task.repeatFrequency ?: RepeatFrequency.NONE,
+                        clarity = task.clarity,
                         isLoading = false,
                         originalTask = task
                     )
@@ -129,6 +133,7 @@ class EditTaskViewModel(
             is EditTaskIntent.TimeSelected -> handleTimeSelected(intent.time)
             is EditTaskIntent.PrioritySelected -> handlePrioritySelected(intent.priority)
             is EditTaskIntent.RepeatFrequencySelected -> handleRepeatFrequencySelected(intent.repeatFrequency)
+            is EditTaskIntent.ClaritySelected -> handleClaritySelected(intent.clarity)
             is EditTaskIntent.TodayPlanToggled -> handleTodayPlanToggled(intent.enabled)
             is EditTaskIntent.SaveTaskClicked -> handleSaveTask()
             is EditTaskIntent.CancelClicked -> handleCancel()
@@ -208,6 +213,13 @@ class EditTaskViewModel(
         }
     }
 
+    private fun handleClaritySelected(clarity: TaskClarity) {
+        _state.update {
+            val newState = it.copy(clarity = clarity)
+            newState.copy(hasChanges = hasChanges(newState))
+        }
+    }
+
     private fun handleTodayPlanToggled(enabled: Boolean) {
         _state.update { currentState ->
             if (enabled && currentState.scheduledDate != null && !isTodayDate(currentState.scheduledDate)) {
@@ -236,7 +248,8 @@ class EditTaskViewModel(
                 currentState.scheduledTime != original.scheduledTime ||
                 currentState.isIncludedInToday != original.isIncludedInToday ||
                 currentState.priority != original.priority ||
-                currentState.repeatFrequency != original.repeatFrequency
+                currentState.repeatFrequency != original.repeatFrequency ||
+                currentState.clarity != original.clarity
     }
 
     private fun handleSaveTask() {
@@ -271,7 +284,8 @@ class EditTaskViewModel(
                     isIncludedInToday = currentState.isIncludedInToday,
                     updatedAt = System.currentTimeMillis(),
                     priority = currentState.priority,
-                    repeatFrequency = currentState.repeatFrequency
+                    repeatFrequency = currentState.repeatFrequency,
+                    clarity = currentState.clarity
                 )
                 taskRepository.updateTask(updatedTask)
                 _state.update { it.copy(isSaving = false) }

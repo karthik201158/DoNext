@@ -6,6 +6,7 @@ import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Priority
 import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
+import com.kartheek.donext.model.TaskClarity
 import com.kartheek.donext.shared.db.DoNextDatabase
 import com.kartheek.donext.utils.DateUtils
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,11 @@ class TaskRepositoryImpl(
                 } else {
                     dbTask.isCompleted == 1L
                 }
+                val completedAt = if (repeatFrequency != RepeatFrequency.NONE) {
+                    completionsMap[dbTask.id]?.completionTimestamp
+                } else {
+                    dbTask.completedAt
+                }
                 Task(
                     id = dbTask.id,
                     title = dbTask.title,
@@ -61,8 +67,10 @@ class TaskRepositoryImpl(
                     isCompleted = isCompleted,
                     createdAt = dbTask.createdAt,
                     updatedAt = dbTask.updatedAt,
+                    completedAt = completedAt,
                     priority = dbTask.priority?.let { Priority.valueOf(it) },
-                    repeatFrequency = repeatFrequency
+                    repeatFrequency = repeatFrequency,
+                    clarity = TaskClarity.valueOf(dbTask.clarity)
                 )
             }.sortedWithPriorityAndDeadline()
         }
@@ -80,6 +88,11 @@ class TaskRepositoryImpl(
                 } else {
                     dbTask.isCompleted == 1L
                 }
+                val completedAt = if (repeatFrequency != RepeatFrequency.NONE) {
+                    completionsMap[dbTask.id]?.completionTimestamp
+                } else {
+                    dbTask.completedAt
+                }
                 Task(
                     id = dbTask.id,
                     title = dbTask.title,
@@ -91,8 +104,10 @@ class TaskRepositoryImpl(
                     isCompleted = isCompleted,
                     createdAt = dbTask.createdAt,
                     updatedAt = dbTask.updatedAt,
+                    completedAt = completedAt,
                     priority = dbTask.priority?.let { Priority.valueOf(it) },
-                    repeatFrequency = repeatFrequency
+                    repeatFrequency = repeatFrequency,
+                    clarity = TaskClarity.valueOf(dbTask.clarity)
                 )
             }.sortedWithPriorityAndDeadline()
         }
@@ -120,6 +135,11 @@ class TaskRepositoryImpl(
                     } else {
                         dbTask.isCompleted == 1L
                     }
+                    val completedAt = if (repeatFrequency != RepeatFrequency.NONE) {
+                        completionsMap[dbTask.id]?.completionTimestamp
+                    } else {
+                        dbTask.completedAt
+                    }
                     Task(
                         id = dbTask.id,
                         title = dbTask.title,
@@ -131,8 +151,10 @@ class TaskRepositoryImpl(
                         isCompleted = isCompleted,
                         createdAt = dbTask.createdAt,
                         updatedAt = dbTask.updatedAt,
+                        completedAt = completedAt,
                         priority = dbTask.priority?.let { Priority.valueOf(it) },
-                        repeatFrequency = repeatFrequency
+                        repeatFrequency = repeatFrequency,
+                        clarity = TaskClarity.valueOf(dbTask.clarity)
                     )
                 }.sortedWithPriorityAndDeadline()
         }
@@ -150,8 +172,10 @@ class TaskRepositoryImpl(
                 isCompleted = dbTask.isCompleted == 1L,
                 createdAt = dbTask.createdAt,
                 updatedAt = dbTask.updatedAt,
+                completedAt = dbTask.completedAt,
                 priority = dbTask.priority?.let { Priority.valueOf(it) },
-                repeatFrequency = dbTask.repeatFrequency?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE
+                repeatFrequency = dbTask.repeatFrequency?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE,
+                clarity = TaskClarity.valueOf(dbTask.clarity)
             )
         }
     }
@@ -168,8 +192,10 @@ class TaskRepositoryImpl(
             isCompleted = if (task.isCompleted) 1L else 0L,
             createdAt = task.createdAt,
             updatedAt = task.updatedAt,
+            completedAt = task.completedAt,
             priority = task.priority?.name,
-            repeatFrequency = task.repeatFrequency?.name
+            repeatFrequency = task.repeatFrequency?.name,
+            clarity = task.clarity.name
         )
         onTasksChanged?.invoke()
         Unit
@@ -185,8 +211,10 @@ class TaskRepositoryImpl(
             isIncludedInToday = if (task.isIncludedInToday) 1L else 0L,
             isCompleted = if (task.isCompleted) 1L else 0L,
             updatedAt = task.updatedAt,
+            completedAt = task.completedAt,
             priority = task.priority?.name,
             repeatFrequency = task.repeatFrequency?.name,
+            clarity = task.clarity.name,
             id = task.id
         )
         onTasksChanged?.invoke()
@@ -203,8 +231,10 @@ class TaskRepositoryImpl(
             isIncludedInToday = if (task.isIncludedInToday) 1L else 0L,
             isCompleted = if (task.isCompleted) 1L else 0L,
             updatedAt = task.updatedAt,
+            completedAt = task.completedAt,
             priority = task.priority?.name,
             repeatFrequency = task.repeatFrequency?.name,
+            clarity = task.clarity.name,
             id = task.id
         )
         Unit
@@ -236,6 +266,7 @@ class TaskRepositoryImpl(
         val currentCompleted = dbTask.isCompleted == 1L
         if (currentCompleted == isCompleted) return@withContext
 
+        val now = DateUtils.getCurrentTimeMillis()
         queries.updateTask(
             title = dbTask.title,
             description = dbTask.description,
@@ -244,9 +275,11 @@ class TaskRepositoryImpl(
             scheduledTime = dbTask.scheduledTime,
             isIncludedInToday = dbTask.isIncludedInToday,
             isCompleted = if (isCompleted) 1L else 0L,
-            updatedAt = dbTask.updatedAt,
+            updatedAt = if (isCompleted) now else dbTask.updatedAt,
+            completedAt = if (isCompleted) now else null,
             priority = dbTask.priority,
             repeatFrequency = dbTask.repeatFrequency,
+            clarity = dbTask.clarity,
             id = taskId
         )
         onTasksChanged?.invoke()

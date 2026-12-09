@@ -14,6 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -170,6 +175,14 @@ fun JourneyItem(
     journeyWithCounts: JourneyWithCounts,
     onClick: (String) -> Unit
 ) {
+    val createdDateFormatted = remember(journeyWithCounts.journey.createdAt) {
+        if (journeyWithCounts.journey.createdAt > 1000L) {
+            val instant = Instant.ofEpochMilli(journeyWithCounts.journey.createdAt)
+            val date = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+            date.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+        } else null
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -200,11 +213,24 @@ fun JourneyItem(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "${journeyWithCounts.completedTasksCount} of ${journeyWithCounts.totalTasksCount} tasks completed",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${journeyWithCounts.completedTasksCount} of ${journeyWithCounts.totalTasksCount} tasks completed",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (createdDateFormatted != null) {
+                    Text(
+                        text = "Created: $createdDateFormatted",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
