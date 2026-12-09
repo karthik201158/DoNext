@@ -1,11 +1,19 @@
 package com.kartheek.donext.domain
 
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
 
 object MyDayTaskFilter {
 
     fun isTaskEligibleForMyDay(task: Task, todayIso: String): Boolean {
         val date = task.scheduledDate
+
+        if (task.repeatFrequency != null && task.repeatFrequency != RepeatFrequency.NONE) {
+            val effDate = if (date.isNullOrBlank()) todayIso else date
+            if (effDate > todayIso) return false
+            return isScheduledForDate(task, todayIso)
+        }
+
         if (!date.isNullOrBlank()) {
             if (date > todayIso) {
                 // Rule 1: Do not display Tasks with future deadline dates.
@@ -15,6 +23,46 @@ object MyDayTaskFilter {
             return true
         }
         return task.isIncludedInToday
+    }
+
+    fun isScheduledForDate(task: Task, dateIso: String): Boolean {
+        val startDateStr = if (task.scheduledDate.isNullOrBlank()) dateIso else task.scheduledDate
+        if (startDateStr > dateIso) return false
+        
+        try {
+            val (sy, sm, sd) = startDateStr.split("-").map { it.toInt() }
+            val (ty, tm, td) = dateIso.split("-").map { it.toInt() }
+            
+            when (task.repeatFrequency) {
+                RepeatFrequency.DAILY -> return true
+                RepeatFrequency.WEEKLY -> {
+                    val days1 = toEpochDays(sy, sm, sd)
+                    val days2 = toEpochDays(ty, tm, td)
+                    return (days2 - days1) % 7L == 0L
+                }
+                RepeatFrequency.MONTHLY -> {
+                    // Same day of month, or last day of month if original day is not available
+                    val daysInMonth = daysInMonth(ty, tm)
+                    val targetDay = if (sd > daysInMonth) daysInMonth else sd
+                    return targetDay == td
+                }
+                else -> return false
+            }
+        } catch (_: Exception) {
+            return false
+        }
+    }
+
+    private fun daysInMonth(year: Int, month: Int): Int {
+        return when (month) {
+            2 -> if (isLeapYear(year)) 29 else 28
+            4, 6, 9, 11 -> 30
+            else -> 31
+        }
+    }
+
+    private fun isLeapYear(year: Int): Boolean {
+        return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
     }
 
     fun calculateOverdueDays(taskDateIso: String?, todayIso: String): Long {
@@ -34,6 +82,9 @@ object MyDayTaskFilter {
 
     fun calculateOverdueText(task: Task, todayIso: String): String? {
         if (task.isCompleted) return null
+        if (task.repeatFrequency != null && task.repeatFrequency != RepeatFrequency.NONE) {
+            return null // Repeated tasks only show current occurrence, not overdue
+        }
         val days = calculateOverdueDays(task.scheduledDate, todayIso)
         return if (days > 0L) {
             if (days == 1L) "Overdue by 1 day" else "Overdue by $days days"

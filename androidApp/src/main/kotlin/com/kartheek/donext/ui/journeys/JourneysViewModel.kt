@@ -3,6 +3,7 @@ package com.kartheek.donext.ui.journeys
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kartheek.donext.model.Journey
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
 import kotlinx.coroutines.Job
@@ -55,6 +56,11 @@ class JourneysViewModel(
     private var loadJourneysJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            try {
+                taskRepository.cleanupOldOccurrenceCompletions()
+            } catch (e: Exception) {}
+        }
         loadJourneys()
     }
 
@@ -75,8 +81,15 @@ class JourneysViewModel(
                 journeyRepository.getAllJourneys(),
                 taskRepository.getAllTasks()
             ) { journeys, tasks ->
-                journeys.mapNotNull { journey ->
-                    val journeyTasks = tasks.filter { it.journeyId == journey.id }
+                val allJourneys = journeys + listOfNotNull(
+                    if (tasks.any { it.repeatFrequency != RepeatFrequency.NONE }) Journey.REPEATED_TASKS else null
+                )
+                allJourneys.mapNotNull { journey ->
+                    val journeyTasks = if (journey.id == Journey.REPEATED_TASKS_ID) {
+                        tasks.filter { it.repeatFrequency != RepeatFrequency.NONE }
+                    } else {
+                        tasks.filter { it.journeyId == journey.id && it.repeatFrequency == RepeatFrequency.NONE }
+                    }
                     val totalTasksCount = journeyTasks.size
                     if (journey.id == Journey.OTHER_TASKS_ID && totalTasksCount == 0) {
                         null

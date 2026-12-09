@@ -49,6 +49,8 @@ class JourneyRepositoryImpl(
     override fun getJourneyById(id: String): Flow<Journey?> =
         if (id == Journey.OTHER_TASKS_ID) {
             flowOf(Journey.OTHER_TASKS)
+        } else if (id == Journey.REPEATED_TASKS_ID) {
+            flowOf(Journey.REPEATED_TASKS)
         } else {
             queries.selectJourneyById(id)
                 .asFlow()
@@ -75,7 +77,7 @@ class JourneyRepositoryImpl(
     }
 
     override suspend fun updateJourney(journey: Journey) = withContext(Dispatchers.IO) {
-        if (journey.id == Journey.OTHER_TASKS_ID) return@withContext
+        if (journey.id == Journey.OTHER_TASKS_ID || journey.id == Journey.REPEATED_TASKS_ID) return@withContext
         queries.insertJourney(
             id = journey.id,
             name = journey.name,
@@ -85,7 +87,7 @@ class JourneyRepositoryImpl(
     }
 
     override suspend fun deleteJourney(id: String) = withContext(Dispatchers.IO) {
-        if (id == Journey.OTHER_TASKS_ID) return@withContext
+        if (id == Journey.OTHER_TASKS_ID || id == Journey.REPEATED_TASKS_ID) return@withContext
         queries.transaction {
             queries.deleteTasksByJourneyId(id)
             queries.deleteJourney(id)

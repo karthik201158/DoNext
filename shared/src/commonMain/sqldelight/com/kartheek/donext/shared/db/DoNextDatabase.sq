@@ -20,7 +20,17 @@ CREATE TABLE Task (
     createdAt INTEGER NOT NULL,
     updatedAt INTEGER NOT NULL,
     priority TEXT,
+    repeatFrequency TEXT,
     FOREIGN KEY (journeyId) REFERENCES Journey(id)
+);
+
+CREATE TABLE OccurrenceCompletion (
+    taskId TEXT NOT NULL,
+    occurrenceDate TEXT NOT NULL,
+    isCompleted INTEGER NOT NULL DEFAULT 0,
+    completionTimestamp INTEGER NOT NULL,
+    PRIMARY KEY (taskId, occurrenceDate),
+    FOREIGN KEY (taskId) REFERENCES Task(id) ON DELETE CASCADE
 );
 
 selectAllJourneys:
@@ -60,8 +70,9 @@ INSERT OR REPLACE INTO Task (
     isCompleted,
     createdAt,
     updatedAt,
-    priority
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    priority,
+    repeatFrequency
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateTask:
 UPDATE Task
@@ -73,7 +84,8 @@ SET title = ?,
     isIncludedInToday = ?,
     isCompleted = ?,
     updatedAt = ?,
-    priority = ?
+    priority = ?,
+    repeatFrequency = ?
 WHERE id = ?;
 
 deleteTask:
@@ -81,6 +93,25 @@ DELETE FROM Task WHERE id = ?;
 
 deleteTasksByJourneyId:
 DELETE FROM Task WHERE journeyId = ?;
+
+selectOccurrenceCompletion:
+SELECT * FROM OccurrenceCompletion WHERE taskId = ? AND occurrenceDate = ?;
+
+selectAllOccurrenceCompletionsForDate:
+SELECT * FROM OccurrenceCompletion WHERE occurrenceDate = ?;
+
+insertOccurrenceCompletion:
+INSERT OR REPLACE INTO OccurrenceCompletion (taskId, occurrenceDate, isCompleted, completionTimestamp)
+VALUES (?, ?, ?, ?);
+
+deleteOccurrenceCompletion:
+DELETE FROM OccurrenceCompletion WHERE taskId = ? AND occurrenceDate = ?;
+
+deleteOldOccurrenceCompletions:
+DELETE FROM OccurrenceCompletion WHERE completionTimestamp < ?;
+
+selectCompletedOccurrencesByTask:
+SELECT * FROM OccurrenceCompletion WHERE taskId = ?;
 
 CREATE TABLE Settings (
     key TEXT NOT NULL PRIMARY KEY,

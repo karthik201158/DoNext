@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Priority
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
@@ -31,6 +32,7 @@ data class AddTaskState(
     val isIncludedInToday: Boolean = true,
     val titleError: String? = null,
     val priority: Priority? = null,
+    val repeatFrequency: RepeatFrequency = RepeatFrequency.NONE,
     val isSaving: Boolean = false,
     val showDiscardDialog: Boolean = false,
     val userHasEditedDateManually: Boolean = false
@@ -44,6 +46,7 @@ sealed interface AddTaskIntent {
     data class DateSelected(val date: String?) : AddTaskIntent
     data class TimeSelected(val time: String?) : AddTaskIntent
     data class PrioritySelected(val priority: Priority?) : AddTaskIntent
+    data class RepeatFrequencySelected(val repeatFrequency: RepeatFrequency) : AddTaskIntent
     data class TodayPlanToggled(val enabled: Boolean) : AddTaskIntent
     data object SaveTaskClicked : AddTaskIntent
     data object CancelClicked : AddTaskIntent
@@ -87,6 +90,7 @@ class AddTaskViewModel(
             is AddTaskIntent.DateSelected -> handleDateSelected(intent.date)
             is AddTaskIntent.TimeSelected -> handleTimeSelected(intent.time)
             is AddTaskIntent.PrioritySelected -> handlePrioritySelected(intent.priority)
+            is AddTaskIntent.RepeatFrequencySelected -> handleRepeatFrequencySelected(intent.repeatFrequency)
             is AddTaskIntent.TodayPlanToggled -> handleTodayPlanToggled(intent.enabled)
             is AddTaskIntent.SaveTaskClicked -> handleSaveTask()
             is AddTaskIntent.CancelClicked -> handleCancel()
@@ -168,6 +172,10 @@ class AddTaskViewModel(
         _state.update { it.copy(priority = priority) }
     }
 
+    private fun handleRepeatFrequencySelected(repeatFrequency: RepeatFrequency) {
+        _state.update { it.copy(repeatFrequency = repeatFrequency) }
+    }
+
     private fun handleTodayPlanToggled(enabled: Boolean) {
         _state.update { currentState ->
             if (enabled && currentState.scheduledDate != null && !isTodayDate(currentState.scheduledDate)) {
@@ -212,7 +220,8 @@ class AddTaskViewModel(
                     isCompleted = false,
                     createdAt = now,
                     updatedAt = now,
-                    priority = currentState.priority
+                    priority = currentState.priority,
+                    repeatFrequency = currentState.repeatFrequency
                 )
                 taskRepository.insertTask(task)
                 _state.update { it.copy(isSaving = false) }

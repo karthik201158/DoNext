@@ -114,7 +114,7 @@ fun JourneyDetailsScreen(
                     }
                 },
                 actions = {
-                    if (uiState.journey != null && !uiState.isOtherTasks) {
+                    if (uiState.journey != null && !uiState.isSystemJourney) {
                         IconButton(onClick = { onNavigateToEditJourney(uiState.journey!!.id) }) {
                             Icon(Icons.Filled.Edit, contentDescription = "Edit Journey")
                         }

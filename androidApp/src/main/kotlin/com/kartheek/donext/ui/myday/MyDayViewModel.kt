@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kartheek.donext.domain.MyDayTaskFilter
 import com.kartheek.donext.model.Journey
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.repository.JourneyRepository
 import com.kartheek.donext.repository.TaskRepository
@@ -101,11 +102,15 @@ class MyDayViewModel(
                 }
 
                 val grouped = taskItems.groupBy { item ->
-                    val jId = item.task.journeyId
-                    if (jId.isBlank() || jId == Journey.OTHER_TASKS_ID) {
-                        Journey.OTHER_TASKS_NAME
+                    if (item.task.repeatFrequency != null && item.task.repeatFrequency != RepeatFrequency.NONE) {
+                        Journey.REPEATED_TASKS_NAME
                     } else {
-                        journeyMap[jId]?.name ?: Journey.OTHER_TASKS_NAME
+                        val jId = item.task.journeyId
+                        if (jId.isBlank() || jId == Journey.OTHER_TASKS_ID) {
+                            Journey.OTHER_TASKS_NAME
+                        } else {
+                            journeyMap[jId]?.name ?: Journey.OTHER_TASKS_NAME
+                        }
                     }
                 }
 

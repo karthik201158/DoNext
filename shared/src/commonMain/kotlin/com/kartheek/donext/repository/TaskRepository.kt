@@ -4,11 +4,14 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Priority
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
 import com.kartheek.donext.shared.db.DoNextDatabase
+import com.kartheek.donext.utils.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -24,6 +27,7 @@ interface TaskRepository {
     suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean)
     suspend fun deleteTask(id: String)
     suspend fun deleteTasksByJourneyId(journeyId: String)
+    suspend fun cleanupOldOccurrenceCompletions()
 }
 
 class TaskRepositoryImpl(
@@ -34,55 +38,88 @@ class TaskRepositoryImpl(
     private val queries = database.doNextDatabaseQueries
 
     override fun getAllTasks(): Flow<List<Task>> =
-        queries.selectAllTasks()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
-            .map { dbTasks ->
-                dbTasks.map { dbTask ->
-                    Task(
-                        id = dbTask.id,
-                        title = dbTask.title,
-                        description = dbTask.description,
-                        journeyId = dbTask.journeyId,
-                        scheduledDate = dbTask.scheduledDate,
-                        scheduledTime = dbTask.scheduledTime,
-                        isIncludedInToday = dbTask.isIncludedInToday == 1L,
-                        isCompleted = dbTask.isCompleted == 1L,
-                        createdAt = dbTask.createdAt,
-                        updatedAt = dbTask.updatedAt,
-                        priority = dbTask.priority?.let { Priority.valueOf(it) }
-                    )
-                }.sortedWithPriorityAndDeadline()
-            }
+        combine(
+            queries.selectAllTasks().asFlow().mapToList(Dispatchers.IO),
+            queries.selectAllOccurrenceCompletionsForDate(DateUtils.getCurrentDateIso()).asFlow().mapToList(Dispatchers.IO)
+        ) { dbTasks, completions ->
+            val completionsMap = completions.associateBy { it.taskId }
+            dbTasks.map { dbTask ->
+                val repeatFrequency = dbTask.repeatFrequency?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE
+                val isCompleted = if (repeatFrequency != RepeatFrequency.NONE) {
+                    completionsMap[dbTask.id]?.isCompleted == 1L
+                } else {
+                    dbTask.isCompleted == 1L
+                }
+                Task(
+                    id = dbTask.id,
+                    title = dbTask.title,
+                    description = dbTask.description,
+                    journeyId = dbTask.journeyId,
+                    scheduledDate = dbTask.scheduledDate,
+                    scheduledTime = dbTask.scheduledTime,
+                    isIncludedInToday = dbTask.isIncludedInToday == 1L,
+                    isCompleted = isCompleted,
+                    createdAt = dbTask.createdAt,
+                    updatedAt = dbTask.updatedAt,
+                    priority = dbTask.priority?.let { Priority.valueOf(it) },
+                    repeatFrequency = repeatFrequency
+                )
+            }.sortedWithPriorityAndDeadline()
+        }
 
     override fun getTasksForToday(): Flow<List<Task>> =
-        queries.selectTasksForToday()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
-            .map { dbTasks ->
-                dbTasks.map { dbTask ->
-                    Task(
-                        id = dbTask.id,
-                        title = dbTask.title,
-                        description = dbTask.description,
-                        journeyId = dbTask.journeyId,
-                        scheduledDate = dbTask.scheduledDate,
-                        scheduledTime = dbTask.scheduledTime,
-                        isIncludedInToday = dbTask.isIncludedInToday == 1L,
-                        isCompleted = dbTask.isCompleted == 1L,
-                        createdAt = dbTask.createdAt,
-                        updatedAt = dbTask.updatedAt,
-                        priority = dbTask.priority?.let { Priority.valueOf(it) }
-                    )
-                }.sortedWithPriorityAndDeadline()
-            }
+        combine(
+            queries.selectTasksForToday().asFlow().mapToList(Dispatchers.IO),
+            queries.selectAllOccurrenceCompletionsForDate(DateUtils.getCurrentDateIso()).asFlow().mapToList(Dispatchers.IO)
+        ) { dbTasks, completions ->
+            val completionsMap = completions.associateBy { it.taskId }
+            dbTasks.map { dbTask ->
+                val repeatFrequency = dbTask.repeatFrequency?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE
+                val isCompleted = if (repeatFrequency != RepeatFrequency.NONE) {
+                    completionsMap[dbTask.id]?.isCompleted == 1L
+                } else {
+                    dbTask.isCompleted == 1L
+                }
+                Task(
+                    id = dbTask.id,
+                    title = dbTask.title,
+                    description = dbTask.description,
+                    journeyId = dbTask.journeyId,
+                    scheduledDate = dbTask.scheduledDate,
+                    scheduledTime = dbTask.scheduledTime,
+                    isIncludedInToday = dbTask.isIncludedInToday == 1L,
+                    isCompleted = isCompleted,
+                    createdAt = dbTask.createdAt,
+                    updatedAt = dbTask.updatedAt,
+                    priority = dbTask.priority?.let { Priority.valueOf(it) },
+                    repeatFrequency = repeatFrequency
+                )
+            }.sortedWithPriorityAndDeadline()
+        }
 
     override fun getTasksByJourneyId(journeyId: String): Flow<List<Task>> =
-        queries.selectTasksByJourneyId(journeyId)
-            .asFlow()
-            .mapToList(Dispatchers.IO)
-            .map { dbTasks ->
-                dbTasks.map { dbTask ->
+        combine(
+            if (journeyId == Journey.REPEATED_TASKS_ID) {
+                queries.selectAllTasks().asFlow().mapToList(Dispatchers.IO)
+            } else {
+                queries.selectTasksByJourneyId(journeyId).asFlow().mapToList(Dispatchers.IO)
+            },
+            queries.selectAllOccurrenceCompletionsForDate(DateUtils.getCurrentDateIso()).asFlow().mapToList(Dispatchers.IO)
+        ) { dbTasks, completions ->
+            val completionsMap = completions.associateBy { it.taskId }
+            dbTasks
+                .filter { dbTask ->
+                    val freq = dbTask.repeatFrequency
+                    val isRepeat = freq != null && freq != RepeatFrequency.NONE.name
+                    if (journeyId == Journey.REPEATED_TASKS_ID) isRepeat else !isRepeat
+                }
+                .map { dbTask ->
+                    val repeatFrequency = dbTask.repeatFrequency?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE
+                    val isCompleted = if (repeatFrequency != RepeatFrequency.NONE) {
+                        completionsMap[dbTask.id]?.isCompleted == 1L
+                    } else {
+                        dbTask.isCompleted == 1L
+                    }
                     Task(
                         id = dbTask.id,
                         title = dbTask.title,
@@ -91,13 +128,14 @@ class TaskRepositoryImpl(
                         scheduledDate = dbTask.scheduledDate,
                         scheduledTime = dbTask.scheduledTime,
                         isIncludedInToday = dbTask.isIncludedInToday == 1L,
-                        isCompleted = dbTask.isCompleted == 1L,
+                        isCompleted = isCompleted,
                         createdAt = dbTask.createdAt,
                         updatedAt = dbTask.updatedAt,
-                        priority = dbTask.priority?.let { Priority.valueOf(it) }
+                        priority = dbTask.priority?.let { Priority.valueOf(it) },
+                        repeatFrequency = repeatFrequency
                     )
                 }.sortedWithPriorityAndDeadline()
-            }
+        }
 
     override suspend fun getTaskById(id: String): Task? = withContext(Dispatchers.IO) {
         queries.selectTaskById(id).executeAsOneOrNull()?.let { dbTask ->
@@ -112,7 +150,8 @@ class TaskRepositoryImpl(
                 isCompleted = dbTask.isCompleted == 1L,
                 createdAt = dbTask.createdAt,
                 updatedAt = dbTask.updatedAt,
-                priority = dbTask.priority?.let { Priority.valueOf(it) }
+                priority = dbTask.priority?.let { Priority.valueOf(it) },
+                repeatFrequency = dbTask.repeatFrequency?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE
             )
         }
     }
@@ -129,7 +168,8 @@ class TaskRepositoryImpl(
             isCompleted = if (task.isCompleted) 1L else 0L,
             createdAt = task.createdAt,
             updatedAt = task.updatedAt,
-            priority = task.priority?.name
+            priority = task.priority?.name,
+            repeatFrequency = task.repeatFrequency?.name
         )
         onTasksChanged?.invoke()
         Unit
@@ -146,6 +186,7 @@ class TaskRepositoryImpl(
             isCompleted = if (task.isCompleted) 1L else 0L,
             updatedAt = task.updatedAt,
             priority = task.priority?.name,
+            repeatFrequency = task.repeatFrequency?.name,
             id = task.id
         )
         onTasksChanged?.invoke()
@@ -163,6 +204,7 @@ class TaskRepositoryImpl(
             isCompleted = if (task.isCompleted) 1L else 0L,
             updatedAt = task.updatedAt,
             priority = task.priority?.name,
+            repeatFrequency = task.repeatFrequency?.name,
             id = task.id
         )
         Unit
@@ -170,6 +212,27 @@ class TaskRepositoryImpl(
 
     override suspend fun setTaskCompleted(taskId: String, isCompleted: Boolean) = withContext(Dispatchers.IO) {
         val dbTask = queries.selectTaskById(taskId).executeAsOneOrNull() ?: return@withContext
+        val repeatFrequencyStr = dbTask.repeatFrequency
+        val repeatFrequency = repeatFrequencyStr?.let { RepeatFrequency.valueOf(it) } ?: RepeatFrequency.NONE
+
+        if (repeatFrequency != RepeatFrequency.NONE) {
+            val todayStr = DateUtils.getCurrentDateIso()
+            val existing = queries.selectOccurrenceCompletion(taskId, todayStr).executeAsOneOrNull()
+            
+            if (isCompleted) {
+                queries.insertOccurrenceCompletion(
+                    taskId = taskId,
+                    occurrenceDate = todayStr,
+                    isCompleted = 1L,
+                    completionTimestamp = DateUtils.getCurrentTimeMillis()
+                )
+            } else {
+                queries.deleteOccurrenceCompletion(taskId, todayStr)
+            }
+            onTasksChanged?.invoke()
+            return@withContext
+        }
+
         val currentCompleted = dbTask.isCompleted == 1L
         if (currentCompleted == isCompleted) return@withContext
 
@@ -183,6 +246,7 @@ class TaskRepositoryImpl(
             isCompleted = if (isCompleted) 1L else 0L,
             updatedAt = dbTask.updatedAt,
             priority = dbTask.priority,
+            repeatFrequency = dbTask.repeatFrequency,
             id = taskId
         )
         onTasksChanged?.invoke()
@@ -200,6 +264,11 @@ class TaskRepositoryImpl(
         queries.deleteTasksByJourneyId(journeyId)
         onTasksChanged?.invoke()
         Unit
+    }
+
+    override suspend fun cleanupOldOccurrenceCompletions() = withContext(Dispatchers.IO) {
+        val threeMonthsAgo = DateUtils.getCurrentTimeMillis() - (90L * 24L * 60L * 60L * 1000L)
+        queries.deleteOldOccurrenceCompletions(threeMonthsAgo)
     }
 
     private fun List<Task>.sortedWithPriorityAndDeadline(): List<Task> {

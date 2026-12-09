@@ -33,6 +33,7 @@ data class JourneyDetailsState(
     val completedTasks: Int get() = tasks.count { it.isCompleted }
     val pendingTasks: Int get() = totalTasks - completedTasks
     val isOtherTasks: Boolean get() = journey?.id == Journey.OTHER_TASKS_ID
+    val isSystemJourney: Boolean get() = journey?.id == Journey.OTHER_TASKS_ID || journey?.id == Journey.REPEATED_TASKS_ID
 }
 
 sealed interface JourneyDetailsIntent {
@@ -111,7 +112,7 @@ class JourneyDetailsViewModel(
     }
 
     private fun showDeleteConfirmation() {
-        if (journeyId == Journey.OTHER_TASKS_ID) return
+        if (_uiState.value.isSystemJourney) return
         _uiState.update { it.copy(showDeleteConfirmation = true) }
     }
 
@@ -120,7 +121,7 @@ class JourneyDetailsViewModel(
     }
 
     private fun confirmDeleteJourney() {
-        if (journeyId == Journey.OTHER_TASKS_ID) return
+        if (_uiState.value.isSystemJourney) return
         _uiState.update { it.copy(showDeleteConfirmation = false) }
         viewModelScope.launch {
             try {

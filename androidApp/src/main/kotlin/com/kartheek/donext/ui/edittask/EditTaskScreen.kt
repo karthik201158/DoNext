@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Priority
+import com.kartheek.donext.model.RepeatFrequency
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -129,12 +130,61 @@ fun EditTaskScreen(
                 )
 
                 // Journey Dropdown Selector
-                JourneyDropdownSelector(
-                    selectedJourneyId = state.selectedJourneyId,
-                    journeys = state.availableJourneys,
-                    onJourneySelected = { viewModel.onIntent(EditTaskIntent.JourneySelected(it)) },
-                    onAddJourneyClicked = onNavigateToAddJourney
+                if (state.repeatFrequency != RepeatFrequency.NONE) {
+                    OutlinedTextField(
+                        value = Journey.REPEATED_TASKS_NAME,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Journey") },
+                        enabled = false,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    JourneyDropdownSelector(
+                        selectedJourneyId = state.selectedJourneyId,
+                        journeys = state.availableJourneys,
+                        onJourneySelected = { viewModel.onIntent(EditTaskIntent.JourneySelected(it)) },
+                        onAddJourneyClicked = onNavigateToAddJourney
+                    )
+                }
+
+                // Repeat Option Selector
+                var repeatExpanded by remember { mutableStateOf(false) }
+                val repeatOptions = mapOf(
+                    RepeatFrequency.NONE to "Does not repeat",
+                    RepeatFrequency.DAILY to "Every day",
+                    RepeatFrequency.WEEKLY to "Every week",
+                    RepeatFrequency.MONTHLY to "Every month"
                 )
+                ExposedDropdownMenuBox(
+                    expanded = repeatExpanded,
+                    onExpandedChange = { repeatExpanded = !repeatExpanded }
+                ) {
+                    OutlinedTextField(
+                        value = repeatOptions[state.repeatFrequency] ?: "Does not repeat",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Repeat") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = repeatExpanded) },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = repeatExpanded,
+                        onDismissRequest = { repeatExpanded = false }
+                    ) {
+                        repeatOptions.forEach { (freq, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    viewModel.onIntent(EditTaskIntent.RepeatFrequencySelected(freq))
+                                    repeatExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 
                 // Priority Selector
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -164,6 +214,7 @@ fun EditTaskScreen(
                 }
 
                 // Date Selection Card Field
+            if (state.repeatFrequency == RepeatFrequency.NONE) {
                 OutlinedCard(
                     onClick = { showDatePicker = true },
                     shape = RoundedCornerShape(12.dp),
@@ -217,13 +268,14 @@ fun EditTaskScreen(
                         }
                     }
                 }
+            }
 
-                // Time Selection Card Field
-                OutlinedCard(
-                    onClick = { showTimePicker = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            // Time Selection Card Field
+            OutlinedCard(
+                onClick = { showTimePicker = true },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -280,15 +332,16 @@ fun EditTaskScreen(
                 )
 
                 // Add to Today's Plan Toggle Card
-                val isTodayOrNoDate = remember(state.scheduledDate) {
-                    if (state.scheduledDate == null) true
-                    else try {
-                        LocalDate.parse(state.scheduledDate).isEqual(LocalDate.now())
-                    } catch (_: Exception) {
-                        false
-                    }
+            val isTodayOrNoDate = remember(state.scheduledDate) {
+                if (state.scheduledDate == null) true
+                else try {
+                    LocalDate.parse(state.scheduledDate).isEqual(LocalDate.now())
+                } catch (_: Exception) {
+                    false
                 }
+            }
 
+            if (state.repeatFrequency == RepeatFrequency.NONE) {
                 OutlinedCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -320,8 +373,9 @@ fun EditTaskScreen(
                         )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
                 // Action Buttons
                 Button(

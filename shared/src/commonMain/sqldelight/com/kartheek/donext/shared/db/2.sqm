@@ -1,0 +1,10 @@
+ALTER TABLE Task ADD COLUMN repeatFrequency TEXT;
+
+CREATE TABLE OccurrenceCompletion (
+    taskId TEXT NOT NULL,
+    occurrenceDate TEXT NOT NULL,
+    isCompleted INTEGER NOT NULL DEFAULT 0,
+    completionTimestamp INTEGER NOT NULL,
+    PRIMARY KEY (taskId, occurrenceDate),
+    FOREIGN KEY (taskId) REFERENCES Task(id) ON DELETE CASCADE
+);

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kartheek.donext.model.Journey
 import com.kartheek.donext.model.Priority
+import com.kartheek.donext.model.RepeatFrequency
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -119,12 +120,61 @@ fun AddTaskScreen(
             )
 
             // Journey Dropdown Selector
-            JourneyDropdownSelector(
-                selectedJourneyId = state.selectedJourneyId,
-                journeys = state.availableJourneys,
-                onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) },
-                onAddJourneyClicked = onNavigateToAddJourney
+            if (state.repeatFrequency != RepeatFrequency.NONE) {
+                OutlinedTextField(
+                    value = Journey.REPEATED_TASKS_NAME,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Journey") },
+                    enabled = false,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                JourneyDropdownSelector(
+                    selectedJourneyId = state.selectedJourneyId,
+                    journeys = state.availableJourneys,
+                    onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) },
+                    onAddJourneyClicked = onNavigateToAddJourney
+                )
+            }
+
+            // Repeat Option Selector
+            var repeatExpanded by remember { mutableStateOf(false) }
+            val repeatOptions = mapOf(
+                RepeatFrequency.NONE to "Does not repeat",
+                RepeatFrequency.DAILY to "Every day",
+                RepeatFrequency.WEEKLY to "Every week",
+                RepeatFrequency.MONTHLY to "Every month"
             )
+            ExposedDropdownMenuBox(
+                expanded = repeatExpanded,
+                onExpandedChange = { repeatExpanded = !repeatExpanded }
+            ) {
+                OutlinedTextField(
+                    value = repeatOptions[state.repeatFrequency] ?: "Does not repeat",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Repeat") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = repeatExpanded) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = repeatExpanded,
+                    onDismissRequest = { repeatExpanded = false }
+                ) {
+                    repeatOptions.forEach { (freq, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                viewModel.onIntent(AddTaskIntent.RepeatFrequencySelected(freq))
+                                repeatExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
             
             // Priority Selector
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -154,55 +204,57 @@ fun AddTaskScreen(
             }
 
             // Date Selection Card Field
-            OutlinedCard(
-                onClick = { showDatePicker = true },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            if (state.repeatFrequency == RepeatFrequency.NONE) {
+                OutlinedCard(
+                    onClick = { showDatePicker = true },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.DateRange,
-                            contentDescription = "Select Date",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column {
-                            Text(
-                                text = "Deadline",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DateRange,
+                                contentDescription = "Select Date",
+                                tint = MaterialTheme.colorScheme.primary
                             )
-                            val formattedDate = remember(state.scheduledDate) {
-                                state.scheduledDate?.let { dateStr ->
-                                    try {
-                                        LocalDate.parse(dateStr).format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
-                                    } catch (_: Exception) {
-                                        dateStr
+                            Column {
+                                Text(
+                                    text = "Deadline",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                val formattedDate = remember(state.scheduledDate) {
+                                    state.scheduledDate?.let { dateStr ->
+                                        try {
+                                            LocalDate.parse(dateStr).format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+                                        } catch (_: Exception) {
+                                            dateStr
+                                        }
                                     }
                                 }
+                                Text(
+                                    text = formattedDate ?: "No date selected",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (state.scheduledDate != null) FontWeight.Medium else FontWeight.Normal
+                                )
                             }
-                            Text(
-                                text = formattedDate ?: "No date selected",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (state.scheduledDate != null) FontWeight.Medium else FontWeight.Normal
-                            )
                         }
-                    }
-                    if (state.scheduledDate != null) {
-                        IconButton(onClick = { viewModel.onIntent(AddTaskIntent.DateSelected(null)) }) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = "Clear date"
-                            )
+                        if (state.scheduledDate != null) {
+                            IconButton(onClick = { viewModel.onIntent(AddTaskIntent.DateSelected(null)) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Clear date"
+                                )
+                            }
                         }
                     }
                 }
@@ -276,35 +328,37 @@ fun AddTaskScreen(
                 }
             }
 
-            OutlinedCard(
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            if (state.repeatFrequency == RepeatFrequency.NONE) {
+                OutlinedCard(
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Add to Today's Plan",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        )
-                        Text(
-                            text = if (isTodayOrNoDate) "Task will appear in My Day screen" else "Only available when deadline is Today",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Add to Today's Plan",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            )
+                            Text(
+                                text = if (isTodayOrNoDate) "Task will appear in My Day screen" else "Only available when deadline is Today",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                            )
+                        }
+                        Switch(
+                            checked = state.isIncludedInToday,
+                            onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) },
+                            enabled = isTodayOrNoDate
                         )
                     }
-                    Switch(
-                        checked = state.isIncludedInToday,
-                        onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) },
-                        enabled = isTodayOrNoDate
-                    )
                 }
             }
 
