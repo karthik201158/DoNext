@@ -2,11 +2,13 @@ CREATE TABLE Journey (
     id TEXT NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
     description TEXT,
-    createdAt INTEGER NOT NULL
+    createdAt INTEGER NOT NULL,
+    startDate INTEGER,
+    deadlineDate INTEGER
 );
 
-INSERT OR IGNORE INTO Journey (id, name, description, createdAt)
-VALUES ('other_tasks', 'Other Tasks', NULL, 0);
+INSERT OR IGNORE INTO Journey (id, name, description, createdAt, startDate, deadlineDate)
+VALUES ('other_tasks', 'Other Tasks', NULL, 0, NULL, NULL);
 
 CREATE TABLE Task (
     id TEXT NOT NULL PRIMARY KEY,
@@ -42,8 +44,11 @@ selectJourneyById:
 SELECT * FROM Journey WHERE id = ?;
 
 insertJourney:
-INSERT OR REPLACE INTO Journey (id, name, description, createdAt)
-VALUES (?, ?, ?, ?);
+INSERT OR REPLACE INTO Journey (id, name, description, createdAt, startDate, deadlineDate)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateJourneyStartDate:
+UPDATE Journey SET startDate = ? WHERE id = ? AND startDate IS NULL;
 
 deleteJourney:
 DELETE FROM Journey WHERE id = ?;

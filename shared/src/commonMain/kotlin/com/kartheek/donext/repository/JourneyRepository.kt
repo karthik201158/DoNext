@@ -17,6 +17,7 @@ interface JourneyRepository {
     fun getJourneyById(id: String): Flow<Journey?>
     suspend fun insertJourney(journey: Journey)
     suspend fun updateJourney(journey: Journey)
+    suspend fun updateJourneyStartDate(journeyId: String, startDate: Long)
     suspend fun deleteJourney(id: String)
 }
 
@@ -36,7 +37,9 @@ class JourneyRepositoryImpl(
                         id = dbJourney.id,
                         name = dbJourney.name,
                         description = dbJourney.description,
-                        createdAt = dbJourney.createdAt
+                        createdAt = dbJourney.createdAt,
+                        startDate = dbJourney.startDate,
+                        deadlineDate = dbJourney.deadlineDate
                     )
                 }
                 if (journeys.none { it.id == Journey.OTHER_TASKS_ID }) {
@@ -61,7 +64,9 @@ class JourneyRepositoryImpl(
                             id = it.id,
                             name = it.name,
                             description = it.description,
-                            createdAt = it.createdAt
+                            createdAt = it.createdAt,
+                            startDate = it.startDate,
+                            deadlineDate = it.deadlineDate
                         )
                     }
                 }
@@ -72,7 +77,9 @@ class JourneyRepositoryImpl(
             id = journey.id,
             name = journey.name,
             description = journey.description,
-            createdAt = journey.createdAt
+            createdAt = journey.createdAt,
+            startDate = journey.startDate,
+            deadlineDate = journey.deadlineDate
         )
     }
 
@@ -82,8 +89,15 @@ class JourneyRepositoryImpl(
             id = journey.id,
             name = journey.name,
             description = journey.description,
-            createdAt = journey.createdAt
+            createdAt = journey.createdAt,
+            startDate = journey.startDate,
+            deadlineDate = journey.deadlineDate
         )
+    }
+
+    override suspend fun updateJourneyStartDate(journeyId: String, startDate: Long) = withContext(Dispatchers.IO) {
+        if (journeyId == Journey.OTHER_TASKS_ID || journeyId == Journey.REPEATED_TASKS_ID) return@withContext
+        queries.updateJourneyStartDate(startDate, journeyId)
     }
 
     override suspend fun deleteJourney(id: String) = withContext(Dispatchers.IO) {

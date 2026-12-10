@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
 data class EditJourneyState(
     val name: String = "",
     val description: String = "",
+    val deadlineDate: Long? = null,
     val nameError: String? = null,
+    val deadlineDateError: String? = null,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
     val showDiscardDialog: Boolean = false,
@@ -32,6 +34,7 @@ data class EditJourneyState(
 sealed interface EditJourneyIntent {
     data class JourneyNameChanged(val name: String) : EditJourneyIntent
     data class DescriptionChanged(val description: String) : EditJourneyIntent
+    data class DeadlineDateChanged(val deadlineDate: Long?) : EditJourneyIntent
     data object SaveJourneyClicked : EditJourneyIntent
     data object CancelClicked : EditJourneyIntent
     data object ConfirmDiscardClicked : EditJourneyIntent
@@ -72,6 +75,7 @@ class EditJourneyViewModel(
                         it.copy(
                             name = journey.name,
                             description = journey.description ?: "",
+                            deadlineDate = journey.deadlineDate,
                             originalJourney = journey,
                             isLoading = false,
                             hasChanges = false
@@ -95,6 +99,7 @@ class EditJourneyViewModel(
         when (intent) {
             is EditJourneyIntent.JourneyNameChanged -> handleNameChanged(intent.name)
             is EditJourneyIntent.DescriptionChanged -> handleDescriptionChanged(intent.description)
+            is EditJourneyIntent.DeadlineDateChanged -> handleDeadlineDateChanged(intent.deadlineDate)
             is EditJourneyIntent.SaveJourneyClicked -> handleSaveJourney()
             is EditJourneyIntent.CancelClicked -> handleCancel()
             is EditJourneyIntent.ConfirmDiscardClicked -> handleConfirmDiscard()
@@ -120,10 +125,21 @@ class EditJourneyViewModel(
         }
     }
 
+    private fun handleDeadlineDateChanged(deadlineDate: Long?) {
+        _state.update { currentState ->
+            val newState = currentState.copy(
+                deadlineDate = deadlineDate,
+                deadlineDateError = if (deadlineDate != null) null else currentState.deadlineDateError
+            )
+            newState.copy(hasChanges = hasChanges(newState))
+        }
+    }
+
     private fun hasChanges(currentState: EditJourneyState): Boolean {
         val original = currentState.originalJourney ?: return false
         return currentState.name.trim() != original.name ||
-                currentState.description.trim().ifEmpty { null } != original.description
+                currentState.description.trim().ifEmpty { null } != original.description ||
+                currentState.deadlineDate != original.deadlineDate
     }
 
     private fun handleSaveJourney() {
@@ -131,10 +147,17 @@ class EditJourneyViewModel(
         val trimmedName = currentState.name.trim()
         val originalJourney = currentState.originalJourney ?: return
 
+        var hasError = false
         if (trimmedName.isEmpty()) {
             _state.update { it.copy(nameError = "Journey name is required") }
-            return
+            hasError = true
         }
+        if (currentState.deadlineDate == null) {
+            _state.update { it.copy(deadlineDateError = "Deadline date is required") }
+            hasError = true
+        }
+
+        if (hasError) return
 
         if (!currentState.hasChanges) {
             viewModelScope.launch {
@@ -145,13 +168,14 @@ class EditJourneyViewModel(
 
         if (currentState.isSaving) return
 
-        _state.update { it.copy(isSaving = true, nameError = null, errorMessage = null) }
+        _state.update { it.copy(isSaving = true, nameError = null, deadlineDateError = null, errorMessage = null) }
 
         viewModelScope.launch {
             try {
                 val updatedJourney = originalJourney.copy(
                     name = trimmedName,
-                    description = currentState.description.trim().ifEmpty { null }
+                    description = currentState.description.trim().ifEmpty { null },
+                    deadlineDate = currentState.deadlineDate
                 )
                 journeyRepository.updateJourney(updatedJourney)
                 _state.update { it.copy(isSaving = false) }

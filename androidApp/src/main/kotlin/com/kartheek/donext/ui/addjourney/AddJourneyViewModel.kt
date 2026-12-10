@@ -18,7 +18,9 @@ import java.util.UUID
 data class AddJourneyState(
     val name: String = "",
     val description: String = "",
+    val deadlineDate: Long? = null,
     val nameError: String? = null,
+    val deadlineDateError: String? = null,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
     val showDiscardDialog: Boolean = false
@@ -28,6 +30,7 @@ data class AddJourneyState(
 sealed interface AddJourneyIntent {
     data class JourneyNameChanged(val name: String) : AddJourneyIntent
     data class DescriptionChanged(val description: String) : AddJourneyIntent
+    data class DeadlineDateChanged(val deadlineDate: Long?) : AddJourneyIntent
     data object SaveJourneyClicked : AddJourneyIntent
     data object CancelClicked : AddJourneyIntent
     data object ConfirmDiscardClicked : AddJourneyIntent
@@ -54,6 +57,7 @@ class AddJourneyViewModel(
         when (intent) {
             is AddJourneyIntent.JourneyNameChanged -> handleNameChanged(intent.name)
             is AddJourneyIntent.DescriptionChanged -> handleDescriptionChanged(intent.description)
+            is AddJourneyIntent.DeadlineDateChanged -> handleDeadlineDateChanged(intent.deadlineDate)
             is AddJourneyIntent.SaveJourneyClicked -> handleSaveJourney()
             is AddJourneyIntent.CancelClicked -> handleCancel()
             is AddJourneyIntent.ConfirmDiscardClicked -> handleConfirmDiscard()
@@ -75,18 +79,34 @@ class AddJourneyViewModel(
         _state.update { it.copy(description = newDescription) }
     }
 
+    private fun handleDeadlineDateChanged(deadlineDate: Long?) {
+        _state.update {
+            it.copy(
+                deadlineDate = deadlineDate,
+                deadlineDateError = if (deadlineDate != null) null else it.deadlineDateError
+            )
+        }
+    }
+
     private fun handleSaveJourney() {
         val currentState = _state.value
         val trimmedName = currentState.name.trim()
 
+        var hasError = false
         if (trimmedName.isEmpty()) {
             _state.update { it.copy(nameError = "Journey name is required") }
-            return
+            hasError = true
         }
+        if (currentState.deadlineDate == null) {
+            _state.update { it.copy(deadlineDateError = "Deadline date is required") }
+            hasError = true
+        }
+
+        if (hasError) return
 
         if (currentState.isSaving) return
 
-        _state.update { it.copy(isSaving = true, nameError = null, errorMessage = null) }
+        _state.update { it.copy(isSaving = true, nameError = null, deadlineDateError = null, errorMessage = null) }
 
         viewModelScope.launch {
             try {
@@ -95,7 +115,9 @@ class AddJourneyViewModel(
                     id = UUID.randomUUID().toString(),
                     name = trimmedName,
                     description = currentState.description.trim().ifEmpty { null },
-                    createdAt = now
+                    createdAt = now,
+                    startDate = null,
+                    deadlineDate = currentState.deadlineDate
                 )
                 journeyRepository.insertJourney(journey)
                 _state.update { it.copy(isSaving = false) }
@@ -113,7 +135,7 @@ class AddJourneyViewModel(
 
     private fun handleCancel() {
         val currentState = _state.value
-        val hasChanges = currentState.name.isNotBlank() || currentState.description.isNotBlank()
+        val hasChanges = currentState.name.isNotBlank() || currentState.description.isNotBlank() || currentState.deadlineDate != null
 
         if (hasChanges) {
             _state.update { it.copy(showDiscardDialog = true) }

@@ -4,7 +4,9 @@ data class Journey(
     val id: String,
     val name: String,
     val description: String? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    val startDate: Long? = null,
+    val deadlineDate: Long? = null
 ) {
     companion object {
         const val OTHER_TASKS_ID = "other_tasks"

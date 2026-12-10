@@ -94,8 +94,17 @@ class JourneysViewModel(
                     if (journey.id == Journey.OTHER_TASKS_ID && totalTasksCount == 0) {
                         null
                     } else {
+                        var updatedJourney = journey
+                        if (journey.startDate == null && journey.id != Journey.OTHER_TASKS_ID && journey.id != Journey.REPEATED_TASKS_ID) {
+                            val startedTask = journeyTasks.firstOrNull { it.isIncludedInToday || it.isCompleted }
+                            if (startedTask != null) {
+                                val computedStartDate = startedTask.updatedAt
+                                journeyRepository.updateJourneyStartDate(journey.id, computedStartDate)
+                                updatedJourney = journey.copy(startDate = computedStartDate)
+                            }
+                        }
                         JourneyWithCounts(
-                            journey = journey,
+                            journey = updatedJourney,
                             totalTasksCount = totalTasksCount,
                             completedTasksCount = journeyTasks.count { it.isCompleted }
                         )

@@ -86,6 +86,14 @@ class FakeJourneyRepository(
         insertJourney(journey)
     }
 
+    override suspend fun updateJourneyStartDate(journeyId: String, startDate: Long) {
+        if (journeyId == Journey.OTHER_TASKS_ID) return
+        val journey = journeysFlow.value.find { it.id == journeyId } ?: return
+        if (journey.startDate == null) {
+            insertJourney(journey.copy(startDate = startDate))
+        }
+    }
+
     override suspend fun deleteJourney(id: String) {
         if (id == Journey.OTHER_TASKS_ID) return
         journeysFlow.value = journeysFlow.value.filter { it.id != id }

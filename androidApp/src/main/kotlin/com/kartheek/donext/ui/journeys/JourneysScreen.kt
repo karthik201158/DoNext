@@ -183,6 +183,28 @@ fun JourneyItem(
         } else null
     }
 
+    val startDateFormatted = remember(journeyWithCounts.journey.startDate) {
+        journeyWithCounts.journey.startDate?.let { millis ->
+            if (millis > 1000L) {
+                val instant = Instant.ofEpochMilli(millis)
+                val date = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+                date.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+            } else null
+        }
+    }
+
+    val deadlineDateFormatted = remember(journeyWithCounts.journey.deadlineDate) {
+        journeyWithCounts.journey.deadlineDate?.let { millis ->
+            if (millis > 1000L) {
+                val instant = Instant.ofEpochMilli(millis)
+                val date = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+                date.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+            } else null
+        }
+    }
+
+    val isSystemJourney = journeyWithCounts.journey.id == Journey.OTHER_TASKS_ID || journeyWithCounts.journey.id == Journey.REPEATED_TASKS_ID
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -213,22 +235,35 @@ fun JourneyItem(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${journeyWithCounts.completedTasksCount} of ${journeyWithCounts.totalTasksCount} tasks completed",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (createdDateFormatted != null) {
+            Text(
+                text = "${journeyWithCounts.completedTasksCount} of ${journeyWithCounts.totalTasksCount} tasks completed",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            if (!isSystemJourney) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (createdDateFormatted != null) {
+                        Text(
+                            text = "Created: $createdDateFormatted",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
-                        text = "Created: $createdDateFormatted",
+                        text = "Started: ${startDateFormatted ?: "Not started"}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (deadlineDateFormatted != null) {
+                        Text(
+                            text = "Deadline: $deadlineDateFormatted",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

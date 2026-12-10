@@ -180,6 +180,14 @@ class TaskRepositoryImpl(
         }
     }
 
+    private fun checkAndSetJourneyStartDate(journeyId: String) {
+        if (journeyId.isBlank() || journeyId == Journey.OTHER_TASKS_ID || journeyId == Journey.REPEATED_TASKS_ID) return
+        val dbJourney = queries.selectJourneyById(journeyId).executeAsOneOrNull() ?: return
+        if (dbJourney.startDate == null) {
+            queries.updateJourneyStartDate(DateUtils.getCurrentTimeMillis(), journeyId)
+        }
+    }
+
     override suspend fun insertTask(task: Task) = withContext(Dispatchers.IO) {
         queries.insertTask(
             id = task.id,
@@ -197,6 +205,9 @@ class TaskRepositoryImpl(
             repeatFrequency = task.repeatFrequency?.name,
             clarity = task.clarity.name
         )
+        if (task.isIncludedInToday || task.isCompleted) {
+            checkAndSetJourneyStartDate(task.journeyId)
+        }
         onTasksChanged?.invoke()
         Unit
     }
@@ -217,6 +228,9 @@ class TaskRepositoryImpl(
             clarity = task.clarity.name,
             id = task.id
         )
+        if (task.isIncludedInToday || task.isCompleted) {
+            checkAndSetJourneyStartDate(task.journeyId)
+        }
         onTasksChanged?.invoke()
         Unit
     }
@@ -237,6 +251,9 @@ class TaskRepositoryImpl(
             clarity = task.clarity.name,
             id = task.id
         )
+        if (task.isIncludedInToday || task.isCompleted) {
+            checkAndSetJourneyStartDate(task.journeyId)
+        }
         Unit
     }
 
@@ -256,6 +273,7 @@ class TaskRepositoryImpl(
                     isCompleted = 1L,
                     completionTimestamp = DateUtils.getCurrentTimeMillis()
                 )
+                checkAndSetJourneyStartDate(dbTask.journeyId)
             } else {
                 queries.deleteOccurrenceCompletion(taskId, todayStr)
             }
@@ -282,6 +300,9 @@ class TaskRepositoryImpl(
             clarity = dbTask.clarity,
             id = taskId
         )
+        if (isCompleted) {
+            checkAndSetJourneyStartDate(dbTask.journeyId)
+        }
         onTasksChanged?.invoke()
         Unit
     }

@@ -1,0 +1,2 @@
+ALTER TABLE Journey ADD COLUMN startDate INTEGER;
+ALTER TABLE Journey ADD COLUMN deadlineDate INTEGER;
