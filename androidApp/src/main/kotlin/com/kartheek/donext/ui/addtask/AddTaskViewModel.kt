@@ -177,7 +177,12 @@ class AddTaskViewModel(
     }
 
     private fun handleRepeatFrequencySelected(repeatFrequency: RepeatFrequency) {
-        _state.update { it.copy(repeatFrequency = repeatFrequency) }
+        _state.update { 
+            it.copy(
+                repeatFrequency = repeatFrequency,
+                clarity = if (repeatFrequency != RepeatFrequency.NONE) TaskClarity.CLEAR else it.clarity
+            )
+        }
     }
 
     private fun handleClaritySelected(clarity: TaskClarity) {

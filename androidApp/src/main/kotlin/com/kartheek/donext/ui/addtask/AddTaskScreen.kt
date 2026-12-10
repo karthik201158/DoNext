@@ -126,100 +126,102 @@ fun AddTaskScreen(
             )
 
             // Task Clarity Selection
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Task Clarity",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val isClearSelected = state.clarity == TaskClarity.CLEAR
-                    OutlinedCard(
-                        onClick = { viewModel.onIntent(AddTaskIntent.ClaritySelected(TaskClarity.CLEAR)) },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = if (isClearSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                        ),
-                        border = CardDefaults.outlinedCardBorder(
-                            enabled = true
-                        ).copy(
-                            brush = SolidColor(
-                                if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                            )
-                        )
+            if (state.repeatFrequency == RepeatFrequency.NONE) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Task Clarity",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalAlignment = Alignment.Start
+                        val isClearSelected = state.clarity == TaskClarity.CLEAR
+                        OutlinedCard(
+                            onClick = { viewModel.onIntent(AddTaskIntent.ClaritySelected(TaskClarity.CLEAR)) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                            colors = CardDefaults.outlinedCardColors(
+                                containerColor = if (isClearSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                            ),
+                            border = CardDefaults.outlinedCardBorder(
+                                enabled = true
+                            ).copy(
+                                brush = SolidColor(
+                                    if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                )
+                            )
                         ) {
-                            Icon(
-                                imageVector = if (isClearSelected) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Clear",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "I know exactly what I need to do.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.Start
+                            ) {
+                                Icon(
+                                    imageVector = if (isClearSelected) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Clear",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "I know exactly what I need to do.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                    }
 
-                    val isNeedsClaritySelected = state.clarity == TaskClarity.NEEDS_CLARITY
-                    OutlinedCard(
-                        onClick = { viewModel.onIntent(AddTaskIntent.ClaritySelected(TaskClarity.NEEDS_CLARITY)) },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = if (isNeedsClaritySelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                        ),
-                        border = CardDefaults.outlinedCardBorder(
-                            enabled = true
-                        ).copy(
-                            brush = SolidColor(
-                                if (isNeedsClaritySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        val isNeedsClaritySelected = state.clarity == TaskClarity.NEEDS_CLARITY
+                        OutlinedCard(
+                            onClick = { viewModel.onIntent(AddTaskIntent.ClaritySelected(TaskClarity.NEEDS_CLARITY)) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                            colors = CardDefaults.outlinedCardColors(
+                                containerColor = if (isNeedsClaritySelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                            ),
+                            border = CardDefaults.outlinedCardBorder(
+                                enabled = true
+                            ).copy(
+                                brush = SolidColor(
+                                    if (isNeedsClaritySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                )
                             )
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalAlignment = Alignment.Start
                         ) {
-                            Icon(
-                                imageVector = if (isNeedsClaritySelected) Icons.Filled.Info else Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = if (isNeedsClaritySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Needs Clarity",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isNeedsClaritySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "I haven't clearly defined what I need to do.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isNeedsClaritySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.Start
+                            ) {
+                                Icon(
+                                    imageVector = if (isNeedsClaritySelected) Icons.Filled.Info else Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = if (isNeedsClaritySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Needs Clarity",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isNeedsClaritySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "I haven't clearly defined what I need to do.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (isNeedsClaritySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }

@@ -208,7 +208,10 @@ class EditTaskViewModel(
 
     private fun handleRepeatFrequencySelected(repeatFrequency: RepeatFrequency) {
         _state.update { 
-            val newState = it.copy(repeatFrequency = repeatFrequency)
+            val newState = it.copy(
+                repeatFrequency = repeatFrequency,
+                clarity = if (repeatFrequency != RepeatFrequency.NONE) TaskClarity.CLEAR else it.clarity
+            )
             newState.copy(hasChanges = hasChanges(newState))
         }
     }

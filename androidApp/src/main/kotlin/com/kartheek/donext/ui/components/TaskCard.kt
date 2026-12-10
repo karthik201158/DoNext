@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -181,32 +180,29 @@ private fun CompactTaskCardContent(
             }
         }
 
-        // 1.5 Task Clarity Status
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = contentStartPadding),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val isClear = task.clarity == TaskClarity.CLEAR
-            val clarityColor = if (isClear) Color(0xFF2E7D32) else Color(0xFFF57C00)
-            val clarityText = if (isClear) "Clear" else "Needs Clarity"
-            val clarityIcon = if (isClear) Icons.Filled.CheckCircle else Icons.Filled.Info
-
-            Icon(
-                imageVector = clarityIcon,
-                contentDescription = clarityText,
-                tint = clarityColor,
-                modifier = Modifier.size(12.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = clarityText,
-                style = MaterialTheme.typography.bodySmall,
-                color = clarityColor,
-                fontWeight = FontWeight.Medium
-            )
+        // 1.5 Task Clarity Status (only if Needs Clarity)
+        if (task.clarity == TaskClarity.NEEDS_CLARITY) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = contentStartPadding),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = "Needs Clarity",
+                    tint = Color(0xFFF57C00),
+                    modifier = Modifier.size(12.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Needs Clarity",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFF57C00),
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
         // 2. Description below title (muted text)
@@ -389,29 +385,26 @@ private fun StandardTaskCardContent(
             }
         }
 
-        // 1.5 Task Clarity Status
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val isClear = task.clarity == TaskClarity.CLEAR
-            val clarityColor = if (isClear) Color(0xFF2E7D32) else Color(0xFFF57C00)
-            val clarityText = if (isClear) "Clear" else "Needs Clarity"
-            val clarityIcon = if (isClear) Icons.Filled.CheckCircle else Icons.Filled.Info
-            
-            Icon(
-                imageVector = clarityIcon,
-                contentDescription = clarityText,
-                tint = clarityColor,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = clarityText,
-                style = MaterialTheme.typography.labelMedium,
-                color = clarityColor,
-                fontWeight = FontWeight.Medium
-            )
+        // 1.5 Task Clarity Status (only if Needs Clarity)
+        if (task.clarity == TaskClarity.NEEDS_CLARITY) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = "Needs Clarity",
+                    tint = Color(0xFFF57C00),
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Needs Clarity",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFF57C00),
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
         val desc = task.description
