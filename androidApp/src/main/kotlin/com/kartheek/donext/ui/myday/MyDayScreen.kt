@@ -222,7 +222,7 @@ fun MyDayScreen(
                                 remainingTasks = state.remainingTasks,
                                 progressFraction = state.progressFraction
                             )
-                        }
+                        } 
 
                         state.journeyTasks.forEach { group ->
                             item(key = "header_${group.journeyName}") {
