@@ -96,21 +96,13 @@ class EditTaskViewModel(
             val task = taskRepository.getTaskById(taskId)
             if (task != null) {
                 _state.update {
-                    val isToday = isTodayDate(task.scheduledDate)
-                    val isIncludedInToday = if (task.scheduledDate == null) {
-                        false
-                    } else if (isToday) {
-                        task.isIncludedInToday
-                    } else {
-                        false
-                    }
                     it.copy(
                         title = task.title,
                         description = task.description ?: "",
                         selectedJourneyId = task.journeyId,
                         scheduledDate = task.scheduledDate,
                         scheduledTime = task.scheduledTime,
-                        isIncludedInToday = isIncludedInToday,
+                        isIncludedInToday = task.isIncludedInToday,
                         priority = task.priority,
                         repeatFrequency = task.repeatFrequency ?: RepeatFrequency.NONE,
                         clarity = task.clarity,
@@ -170,22 +162,11 @@ class EditTaskViewModel(
         }
     }
 
-    private fun isTodayDate(dateStr: String?): Boolean {
-        if (dateStr == null) return false
-        return try {
-            val date = LocalDate.parse(dateStr)
-            date.isEqual(LocalDate.now())
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     private fun handleDateSelected(date: String?) {
         _state.update { currentState ->
-            val isToday = isTodayDate(date)
             val newState = currentState.copy(
                 scheduledDate = date,
-                isIncludedInToday = isToday,
+                isIncludedInToday = if (date != null) true else currentState.isIncludedInToday,
                 userHasEditedDateManually = true
             )
             newState.copy(hasChanges = hasChanges(newState))
@@ -207,10 +188,18 @@ class EditTaskViewModel(
     }
 
     private fun handleRepeatFrequencySelected(repeatFrequency: RepeatFrequency) {
-        _state.update { 
-            val newState = it.copy(
+        _state.update { currentState ->
+            val newScheduledDate = if (repeatFrequency != RepeatFrequency.NONE) {
+                null
+            } else if (currentState.scheduledDate == null && currentState.isIncludedInToday) {
+                getTodayDateString()
+            } else {
+                currentState.scheduledDate
+            }
+            val newState = currentState.copy(
                 repeatFrequency = repeatFrequency,
-                clarity = if (repeatFrequency != RepeatFrequency.NONE) TaskClarity.CLEAR else it.clarity
+                scheduledDate = newScheduledDate,
+                clarity = if (repeatFrequency != RepeatFrequency.NONE) TaskClarity.CLEAR else currentState.clarity
             )
             newState.copy(hasChanges = hasChanges(newState))
         }
@@ -225,13 +214,10 @@ class EditTaskViewModel(
 
     private fun handleTodayPlanToggled(enabled: Boolean) {
         _state.update { currentState ->
-            if (enabled && currentState.scheduledDate != null && !isTodayDate(currentState.scheduledDate)) {
-                return@update currentState
-            }
-            val updatedDate = if (enabled) {
+            val updatedDate = if (enabled && currentState.scheduledDate == null) {
                 getTodayDateString()
             } else {
-                null
+                currentState.scheduledDate
             }
             val newState = currentState.copy(
                 isIncludedInToday = enabled,
@@ -244,10 +230,11 @@ class EditTaskViewModel(
 
     private fun hasChanges(currentState: EditTaskState): Boolean {
         val original = currentState.originalTask ?: return false
+        val expectedScheduledDate = if (currentState.repeatFrequency != RepeatFrequency.NONE) null else currentState.scheduledDate
         return currentState.title != original.title ||
                 currentState.description.trim().ifEmpty { null } != original.description ||
                 currentState.selectedJourneyId != original.journeyId ||
-                currentState.scheduledDate != original.scheduledDate ||
+                expectedScheduledDate != original.scheduledDate ||
                 currentState.scheduledTime != original.scheduledTime ||
                 currentState.isIncludedInToday != original.isIncludedInToday ||
                 currentState.priority != original.priority ||
@@ -282,7 +269,7 @@ class EditTaskViewModel(
                     title = trimmedTitle,
                     description = currentState.description.trim().ifEmpty { null },
                     journeyId = currentState.selectedJourneyId.ifBlank { Journey.OTHER_TASKS_ID },
-                    scheduledDate = currentState.scheduledDate,
+                    scheduledDate = if (currentState.repeatFrequency != RepeatFrequency.NONE) null else currentState.scheduledDate,
                     scheduledTime = currentState.scheduledTime,
                     isIncludedInToday = currentState.isIncludedInToday,
                     updatedAt = System.currentTimeMillis(),

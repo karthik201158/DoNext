@@ -39,6 +39,17 @@ class MyDayTaskFilterTest {
     }
 
     @Test
+    fun futureTask_becomesEligibleWhenDateArrives() {
+        val task = createTask(scheduledDate = "2025-02-24")
+        // Before deadline (2025-02-23)
+        assertFalse(MyDayTaskFilter.isTaskEligibleForMyDay(task, "2025-02-23"))
+        // On deadline date (2025-02-24)
+        assertTrue(MyDayTaskFilter.isTaskEligibleForMyDay(task, "2025-02-24"))
+        // After deadline date / overdue (2025-02-25)
+        assertTrue(MyDayTaskFilter.isTaskEligibleForMyDay(task, "2025-02-25"))
+    }
+
+    @Test
     fun todayTask_isEligible() {
         val task = createTask(scheduledDate = todayIso)
         assertTrue(MyDayTaskFilter.isTaskEligibleForMyDay(task, todayIso))

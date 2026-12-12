@@ -3,6 +3,7 @@ package com.kartheek.donext
 import com.kartheek.donext.fakes.FakeJourneyRepository
 import com.kartheek.donext.fakes.FakeTaskRepository
 import com.kartheek.donext.model.Journey
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -71,5 +72,27 @@ class AddTaskTest {
         }
 
         assertEquals(0, taskRepository.savedTasks.size)
+    }
+
+    @Test
+    fun testRepeatedTaskHasNoScheduledDate() = runBlocking {
+        val taskRepository = FakeTaskRepository()
+        
+        val task = Task(
+            id = "test-repeated-1",
+            title = "Daily Workout",
+            description = null,
+            journeyId = Journey.REPEATED_TASKS_ID,
+            scheduledDate = null,
+            repeatFrequency = RepeatFrequency.DAILY,
+            createdAt = 1000L,
+            updatedAt = 1000L
+        )
+
+        taskRepository.insertTask(task)
+
+        val saved = taskRepository.savedTasks
+        assertEquals(1, saved.size)
+        assertNull(saved[0].scheduledDate)
     }
 }

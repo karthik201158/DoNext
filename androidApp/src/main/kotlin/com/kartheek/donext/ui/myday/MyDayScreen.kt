@@ -19,11 +19,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kartheek.donext.model.Journey
+import com.kartheek.donext.model.RepeatFrequency
+import com.kartheek.donext.model.Task
+import com.kartheek.donext.ui.components.RepeatedTaskCard
 import com.kartheek.donext.ui.components.TaskCard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyDayScreen(
     viewModel: MyDayViewModel,
@@ -39,17 +43,39 @@ fun MyDayScreen(
         viewModel.onIntent(MyDayIntent.LoadTasks)
     }
 
+    MyDayContent(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onNavigateToJourneys = onNavigateToJourneys,
+        onNavigateToSettings = onNavigateToSettings,
+        onNavigateToAddTask = onNavigateToAddTask,
+        onNavigateToAddJourney = onNavigateToAddJourney,
+        onNavigateToEditTask = onNavigateToEditTask
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MyDayContent(
+    state: MyDayState,
+    onIntent: (MyDayIntent) -> Unit = {},
+    onNavigateToJourneys: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToAddTask: () -> Unit = {},
+    onNavigateToAddJourney: () -> Unit = {},
+    onNavigateToEditTask: (String) -> Unit = {}
+) {
     state.taskToDelete?.let {
         AlertDialog(
             onDismissRequest = {
-                viewModel.onIntent(MyDayIntent.CancelDeleteTask)
+                onIntent(MyDayIntent.CancelDeleteTask)
             },
             title = { Text("Delete Task?") },
             text = { Text("Are you sure you want to delete this Task? This action cannot be undone.") },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.onIntent(MyDayIntent.ConfirmDeleteTask)
+                        onIntent(MyDayIntent.ConfirmDeleteTask)
                     }
                 ) {
                     Text("Delete")
@@ -58,7 +84,7 @@ fun MyDayScreen(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        viewModel.onIntent(MyDayIntent.CancelDeleteTask)
+                        onIntent(MyDayIntent.CancelDeleteTask)
                     }
                 ) {
                     Text("Cancel")
@@ -71,16 +97,20 @@ fun MyDayScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    Column(
+                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp, end = 8.dp)
+                    ) {
                         Text(
-                            text = "My Day",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
+                            text = "Complete 1% every day without questioning, you will see the results",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 20.sp
                         )
                         if (state.todayDateFormatted.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = state.todayDateFormatted,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -149,6 +179,7 @@ fun MyDayScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 state.error != null -> {
+                    val err = state.error
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -157,12 +188,12 @@ fun MyDayScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = state.error ?: "An error occurred",
+                            text = err,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.onIntent(MyDayIntent.LoadTasks) }) {
+                        Button(onClick = { onIntent(MyDayIntent.LoadTasks) }) {
                             Text("Retry")
                         }
                     }
@@ -222,7 +253,7 @@ fun MyDayScreen(
                                 remainingTasks = state.remainingTasks,
                                 progressFraction = state.progressFraction
                             )
-                        } 
+                        }
 
                         state.journeyTasks.forEach { group ->
                             item(key = "header_${group.journeyName}") {
@@ -248,25 +279,48 @@ fun MyDayScreen(
                                 }
                             }
                             items(group.tasks, key = { it.task.id }) { item ->
-                                TaskCard(
-                                    task = item.task,
-                                    overdueText = item.overdueText,
-                                    showCheckbox = true,
-                                    onCheckedChange = { isChecked ->
-                                        if (isChecked) {
-                                            viewModel.onIntent(MyDayIntent.TaskChecked(item.task))
-                                        } else {
-                                            viewModel.onIntent(MyDayIntent.TaskUnchecked(item.task))
+                                val isRepeated = group.journeyName == Journey.REPEATED_TASKS_NAME ||
+                                    (item.task.repeatFrequency != null && item.task.repeatFrequency != RepeatFrequency.NONE)
+                                if (isRepeated) {
+                                    RepeatedTaskCard(
+                                        task = item.task,
+                                        overdueText = item.overdueText,
+                                        showCheckbox = true,
+                                        onCheckedChange = { isChecked ->
+                                            if (isChecked) {
+                                                onIntent(MyDayIntent.TaskChecked(item.task))
+                                            } else {
+                                                onIntent(MyDayIntent.TaskUnchecked(item.task))
+                                            }
+                                        },
+                                        onDeleteTask = {
+                                            onIntent(MyDayIntent.DeleteTaskClicked(item.task))
+                                        },
+                                        onTaskClick = {
+                                            onNavigateToEditTask(item.task.id)
                                         }
-                                    },
-                                    showTaskStatus = false,
-                                    onDeleteTask = {
-                                        viewModel.onIntent(MyDayIntent.DeleteTaskClicked(item.task))
-                                    },
-                                    onTaskClick = {
-                                        onNavigateToEditTask(item.task.id)
-                                    }
-                                )
+                                    )
+                                } else {
+                                    TaskCard(
+                                        task = item.task,
+                                        overdueText = item.overdueText,
+                                        showCheckbox = true,
+                                        onCheckedChange = { isChecked ->
+                                            if (isChecked) {
+                                                onIntent(MyDayIntent.TaskChecked(item.task))
+                                            } else {
+                                                onIntent(MyDayIntent.TaskUnchecked(item.task))
+                                            }
+                                        },
+                                        showTaskStatus = false,
+                                        onDeleteTask = {
+                                            onIntent(MyDayIntent.DeleteTaskClicked(item.task))
+                                        },
+                                        onTaskClick = {
+                                            onNavigateToEditTask(item.task.id)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -331,5 +385,58 @@ fun DailyProgressCard(
                 trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun MyDayScreenPreview() {
+    MaterialTheme {
+        MyDayContent(
+            state = MyDayState(
+                isLoading = false,
+                todayDateFormatted = "Sunday, 15 April 2026",
+                totalTasks = 3,
+                completedTasks = 1,
+                remainingTasks = 2,
+                progressFraction = 0.33f,
+                journeyTasks = listOf(
+                    JourneyTasks(
+                        journeyName = "Repeated Tasks",
+                        tasks = listOf(
+                            MyDayTaskItem(
+                                task = Task(
+                                    id = "1",
+                                    title = "Morning Meditation",
+                                    repeatFrequency = RepeatFrequency.DAILY,
+                                    isCompleted = true,
+                                    createdAt = 0L,
+                                    updatedAt = 0L
+                                )
+                            )
+                        ),
+                        completedCount = 1,
+                        totalCount = 1
+                    ),
+                    JourneyTasks(
+                        journeyName = "Health & Fitness",
+                        tasks = listOf(
+                            MyDayTaskItem(
+                                task = Task(
+                                    id = "2",
+                                    title = "30-minute Evening Run",
+                                    scheduledTime = "06:00 PM",
+                                    isCompleted = false,
+                                    createdAt = 0L,
+                                    updatedAt = 0L
+                                )
+                            )
+                        ),
+                        completedCount = 0,
+                        totalCount = 1
+                    )
+                )
+            )
+        )
     }
 }

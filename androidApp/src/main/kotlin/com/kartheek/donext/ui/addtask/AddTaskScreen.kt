@@ -14,12 +14,16 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kartheek.donext.model.Journey
@@ -33,7 +37,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTaskScreen(
     viewModel: AddTaskViewModel,
@@ -54,6 +57,20 @@ fun AddTaskScreen(
         viewModel.onIntent(AddTaskIntent.CancelClicked)
     }
 
+    AddTaskContent(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onNavigateToAddJourney = onNavigateToAddJourney
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddTaskContent(
+    state: AddTaskState,
+    onIntent: (AddTaskIntent) -> Unit,
+    onNavigateToAddJourney: () -> Unit = {}
+) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
@@ -62,16 +79,28 @@ fun AddTaskScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Add Task",
+                        text = "New Task",
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.onIntent(AddTaskIntent.CancelClicked) }) {
+                    IconButton(onClick = { onIntent(AddTaskIntent.CancelClicked) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
+                        )
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = { onIntent(AddTaskIntent.SaveTaskClicked) },
+                        enabled = !state.isSaving && state.title.isNotBlank()
+                    ) {
+                        Text(
+                            text = "Save",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
                         )
                     }
                 },
@@ -85,398 +114,521 @@ fun AddTaskScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
-            // Task Title Input
-            Column {
-                OutlinedTextField(
-                    value = state.title,
-                    onValueChange = { viewModel.onIntent(AddTaskIntent.TitleChanged(it)) },
-                    label = { Text("Task Title *") },
-                    placeholder = { Text("What do you want to accomplish?") },
-                    isError = state.titleError != null,
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (state.titleError != null) {
-                    Text(
-                        text = state.titleError!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-                    )
-                }
-            }
-
-            // Task Description Input
-            OutlinedTextField(
-                value = state.description,
-                onValueChange = { viewModel.onIntent(AddTaskIntent.DescriptionChanged(it)) },
-                label = { Text("Description (optional)") },
-                placeholder = { Text("Add details or notes...") },
-                minLines = 3,
-                maxLines = 5,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Task Clarity Selection
-            if (state.repeatFrequency == RepeatFrequency.NONE) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Task Clarity",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val isClearSelected = state.clarity == TaskClarity.CLEAR
-                        OutlinedCard(
-                            onClick = { viewModel.onIntent(AddTaskIntent.ClaritySelected(TaskClarity.CLEAR)) },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f),
-                            colors = CardDefaults.outlinedCardColors(
-                                containerColor = if (isClearSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                            ),
-                            border = CardDefaults.outlinedCardBorder(
-                                enabled = true
-                            ).copy(
-                                brush = SolidColor(
-                                    if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.Start
-                            ) {
-                                Icon(
-                                    imageVector = if (isClearSelected) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                                    contentDescription = null,
-                                    tint = if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Clear",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "I know exactly what I need to do.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        val isNeedsClaritySelected = state.clarity == TaskClarity.NEEDS_CLARITY
-                        OutlinedCard(
-                            onClick = { viewModel.onIntent(AddTaskIntent.ClaritySelected(TaskClarity.NEEDS_CLARITY)) },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f),
-                            colors = CardDefaults.outlinedCardColors(
-                                containerColor = if (isNeedsClaritySelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                            ),
-                            border = CardDefaults.outlinedCardBorder(
-                                enabled = true
-                            ).copy(
-                                brush = SolidColor(
-                                    if (isNeedsClaritySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.Start
-                            ) {
-                                Icon(
-                                    imageVector = if (isNeedsClaritySelected) Icons.Filled.Info else Icons.Outlined.Info,
-                                    contentDescription = null,
-                                    tint = if (isNeedsClaritySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Needs Clarity",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isNeedsClaritySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "I haven't clearly defined what I need to do.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isNeedsClaritySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Journey Dropdown Selector
-            if (state.repeatFrequency != RepeatFrequency.NONE) {
-                OutlinedTextField(
-                    value = Journey.REPEATED_TASKS_NAME,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Journey") },
-                    enabled = false,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else {
-                JourneyDropdownSelector(
-                    selectedJourneyId = state.selectedJourneyId,
-                    journeys = state.availableJourneys,
-                    onJourneySelected = { viewModel.onIntent(AddTaskIntent.JourneySelected(it)) },
-                    onAddJourneyClicked = onNavigateToAddJourney
-                )
-            }
-
-            // Repeat Option Selector
-            var repeatExpanded by remember { mutableStateOf(false) }
-            val repeatOptions = mapOf(
-                RepeatFrequency.NONE to "Does not repeat",
-                RepeatFrequency.DAILY to "Every day",
-                RepeatFrequency.WEEKLY to "Every week",
-                RepeatFrequency.MONTHLY to "Every month"
-            )
-            ExposedDropdownMenuBox(
-                expanded = repeatExpanded,
-                onExpandedChange = { repeatExpanded = !repeatExpanded }
-            ) {
-                OutlinedTextField(
-                    value = repeatOptions[state.repeatFrequency] ?: "Does not repeat",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Repeat") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = repeatExpanded) },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().menuAnchor()
-                )
-                ExposedDropdownMenu(
-                    expanded = repeatExpanded,
-                    onDismissRequest = { repeatExpanded = false }
-                ) {
-                    repeatOptions.forEach { (freq, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                viewModel.onIntent(AddTaskIntent.RepeatFrequencySelected(freq))
-                                repeatExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-            
-            // Priority Selector
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Priority (optional)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Priority.entries.forEach { priority ->
-                        val isSelected = state.priority == priority
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                val newPriority = if (isSelected) null else priority
-                                viewModel.onIntent(AddTaskIntent.PrioritySelected(newPriority))
-                            },
-                            label = { Text(priority.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            // Date Selection Card Field
-            if (state.repeatFrequency == RepeatFrequency.NONE) {
-                OutlinedCard(
-                    onClick = { showDatePicker = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DateRange,
-                                contentDescription = "Select Date",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = "Deadline",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                val formattedDate = remember(state.scheduledDate) {
-                                    state.scheduledDate?.let { dateStr ->
-                                        try {
-                                            LocalDate.parse(dateStr).format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
-                                        } catch (_: Exception) {
-                                            dateStr
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = formattedDate ?: "No date selected",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (state.scheduledDate != null) FontWeight.Medium else FontWeight.Normal
-                                )
-                            }
-                        }
-                        if (state.scheduledDate != null) {
-                            IconButton(onClick = { viewModel.onIntent(AddTaskIntent.DateSelected(null)) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear date"
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Time Selection Card Field
-            OutlinedCard(
-                onClick = { showTimePicker = true },
-                shape = RoundedCornerShape(12.dp),
+            // 1. Task Title & Description Card
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DateRange,
-                            contentDescription = "Select Time",
-                            tint = MaterialTheme.colorScheme.primary
+                    Text(
+                        text = "Task Details",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    OutlinedTextField(
+                        value = state.title,
+                        onValueChange = { onIntent(AddTaskIntent.TitleChanged(it)) },
+                        label = { Text("Task Title *") },
+                        placeholder = { Text("What do you want to accomplish?") },
+                        isError = state.titleError != null,
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    val titleError = state.titleError
+                    if (titleError != null) {
+                        Text(
+                            text = titleError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 4.dp)
                         )
+                    }
+
+                    OutlinedTextField(
+                        value = state.description,
+                        onValueChange = { onIntent(AddTaskIntent.DescriptionChanged(it)) },
+                        label = { Text("Description (optional)") },
+                        placeholder = { Text("Add details or notes...") },
+                        minLines = 3,
+                        maxLines = 5,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            // 2. Organization Section (Repeat & Journey)
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Organization",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    // 1. Repeat Option Selector (FIRST)
+                    var repeatExpanded by remember { mutableStateOf(false) }
+                    val repeatOptions = mapOf(
+                        RepeatFrequency.NONE to "Does not repeat",
+                        RepeatFrequency.DAILY to "Every day",
+                        RepeatFrequency.WEEKLY to "Every week",
+                        RepeatFrequency.MONTHLY to "Every month"
+                    )
+                    ExposedDropdownMenuBox(
+                        expanded = repeatExpanded,
+                        onExpandedChange = { repeatExpanded = !repeatExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = repeatOptions[state.repeatFrequency] ?: "Does not repeat",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Repeat") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = repeatExpanded) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().menuAnchor()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = repeatExpanded,
+                            onDismissRequest = { repeatExpanded = false }
+                        ) {
+                            repeatOptions.forEach { (freq, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        onIntent(AddTaskIntent.RepeatFrequencySelected(freq))
+                                        repeatExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    // 2. Journey Dropdown Selector (Only if task does not repeat)
+                    if (state.repeatFrequency == RepeatFrequency.NONE) {
+                        JourneyDropdownSelector(
+                            selectedJourneyId = state.selectedJourneyId,
+                            journeys = state.availableJourneys,
+                            onJourneySelected = { onIntent(AddTaskIntent.JourneySelected(it)) },
+                            onAddJourneyClicked = onNavigateToAddJourney
+                        )
+                    }
+                }
+            }
+
+            // 3. Priority & Clarity Card
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Priority & Clarity",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    // Priority Color Chips
+                    Column {
+                        Text(
+                            text = "Priority",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Priority.entries.forEach { priority ->
+                                val isSelected = state.priority == priority
+                                val (containerCol, contentCol) = when (priority) {
+                                    Priority.HIGH -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                                    Priority.MEDIUM -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                    Priority.LOW -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                                }
+
+                                Surface(
+                                    onClick = {
+                                        val newPriority = if (isSelected) null else priority
+                                        onIntent(AddTaskIntent.PrioritySelected(newPriority))
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isSelected) containerCol else MaterialTheme.colorScheme.surface,
+                                    border = if (isSelected) null else CardDefaults.outlinedCardBorder(),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Text(
+                                            text = priority.name.lowercase().replaceFirstChar { it.uppercase() },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) contentCol else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Task Clarity Selection
+                    if (state.repeatFrequency == RepeatFrequency.NONE) {
                         Column {
                             Text(
-                                text = "Time",
+                                text = "Task Clarity",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 6.dp)
                             )
-                            Text(
-                                text = state.scheduledTime ?: "No time selected",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (state.scheduledTime != null) FontWeight.Medium else FontWeight.Normal
-                            )
-                        }
-                    }
-                    if (state.scheduledTime != null) {
-                        IconButton(onClick = { viewModel.onIntent(AddTaskIntent.TimeSelected(null)) }) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = "Clear time"
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val isClearSelected = state.clarity == TaskClarity.CLEAR
+                                OutlinedCard(
+                                    onClick = { onIntent(AddTaskIntent.ClaritySelected(TaskClarity.CLEAR)) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f),
+                                    colors = CardDefaults.outlinedCardColors(
+                                        containerColor = if (isClearSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                                    ),
+                                    border = CardDefaults.outlinedCardBorder().copy(
+                                        brush = SolidColor(
+                                            if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                        )
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        horizontalAlignment = Alignment.Start
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isClearSelected) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                                            contentDescription = null,
+                                            tint = if (isClearSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Clear",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Actionable task",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isClearSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                val isNeedsClaritySelected = state.clarity == TaskClarity.NEEDS_CLARITY
+                                OutlinedCard(
+                                    onClick = { onIntent(AddTaskIntent.ClaritySelected(TaskClarity.NEEDS_CLARITY)) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f),
+                                    colors = CardDefaults.outlinedCardColors(
+                                        containerColor = if (isNeedsClaritySelected) Color(0xFFFFF3E0) else MaterialTheme.colorScheme.surface
+                                    ),
+                                    border = CardDefaults.outlinedCardBorder().copy(
+                                        brush = SolidColor(
+                                            if (isNeedsClaritySelected) Color(0xFFF57C00) else MaterialTheme.colorScheme.outline
+                                        )
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        horizontalAlignment = Alignment.Start
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isNeedsClaritySelected) Icons.Filled.Info else Icons.Outlined.Info,
+                                            contentDescription = null,
+                                            tint = if (isNeedsClaritySelected) Color(0xFFF57C00) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Needs Clarity",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isNeedsClaritySelected) Color(0xFFE65100) else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Needs definition",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isNeedsClaritySelected) Color(0xFFE65100).copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            val currentLocalDate = remember { LocalDate.now() }
-            val formattedCreationDate = remember(currentLocalDate) {
-                currentLocalDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy"))
-            }
-
-            Text(
-                text = "Task Creation Date: $formattedCreationDate",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
-            // Add to Today's Plan Toggle Card
-            val isTodayOrNoDate = remember(state.scheduledDate) {
-                if (state.scheduledDate == null) true
-                else try {
-                    LocalDate.parse(state.scheduledDate).isEqual(LocalDate.now())
-                } catch (_: Exception) {
-                    false
-                }
-            }
-
-            if (state.repeatFrequency == RepeatFrequency.NONE) {
-                OutlinedCard(
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+            // 4. Scheduling Section Card (Deadline Date, Time, Today's Plan)
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(
+                        text = "Scheduling",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    // Side-by-side Date & Time Pickers
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Add to Today's Plan",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            )
-                            Text(
-                                text = if (isTodayOrNoDate) "Task will appear in My Day screen" else "Only available when deadline is Today",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isTodayOrNoDate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
+                        // Date Selector Card
+                        if (state.repeatFrequency == RepeatFrequency.NONE) {
+                            val formattedDate = remember(state.scheduledDate) {
+                                state.scheduledDate?.let { dateStr ->
+                                    try {
+                                        LocalDate.parse(dateStr).format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+                                    } catch (_: Exception) {
+                                        dateStr
+                                    }
+                                }
+                            }
+                            OutlinedCard(
+                                onClick = { showDatePicker = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DateRange,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Column {
+                                            Text(
+                                                text = "Deadline",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = formattedDate ?: "Select Date",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = if (state.scheduledDate != null) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    if (state.scheduledDate != null) {
+                                        IconButton(
+                                            onClick = { onIntent(AddTaskIntent.DateSelected(null)) },
+                                            modifier = Modifier.size(20.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Clear,
+                                                contentDescription = "Clear date",
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        Switch(
-                            checked = state.isIncludedInToday,
-                            onCheckedChange = { viewModel.onIntent(AddTaskIntent.TodayPlanToggled(it)) },
-                            enabled = isTodayOrNoDate
-                        )
+
+                        // Time Selector Card
+                        OutlinedCard(
+                            onClick = { showTimePicker = true },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DateRange,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Column {
+                                        Text(
+                                            text = "Time",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = state.scheduledTime ?: "Select Time",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = if (state.scheduledTime != null) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (state.scheduledTime != null) {
+                                    IconButton(
+                                        onClick = { onIntent(AddTaskIntent.TimeSelected(null)) },
+                                        modifier = Modifier.size(20.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Clear,
+                                            contentDescription = "Clear time",
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Add to Today's Plan Toggle
+                    if (state.repeatFrequency == RepeatFrequency.NONE) {
+                        val isFutureDate = remember(state.scheduledDate) {
+                            if (state.scheduledDate == null) false
+                            else try {
+                                LocalDate.parse(state.scheduledDate).isAfter(LocalDate.now())
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = CardDefaults.outlinedCardBorder(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = "Add to Today's Plan",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        val subtitle = if (isFutureDate) {
+                                            "Will appear in My Day on deadline date"
+                                        } else {
+                                            "Task will appear in My Day screen"
+                                        }
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Switch(
+                                    checked = state.isIncludedInToday,
+                                    onCheckedChange = { onIntent(AddTaskIntent.TodayPlanToggled(it)) }
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
-            // Action Buttons
+            // Primary & Secondary Action Buttons
             Button(
-                onClick = { viewModel.onIntent(AddTaskIntent.SaveTaskClicked) },
+                onClick = { onIntent(AddTaskIntent.SaveTaskClicked) },
                 enabled = !state.isSaving,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
@@ -497,8 +649,8 @@ fun AddTaskScreen(
             }
 
             OutlinedButton(
-                onClick = { viewModel.onIntent(AddTaskIntent.CancelClicked) },
-                shape = RoundedCornerShape(12.dp),
+                onClick = { onIntent(AddTaskIntent.CancelClicked) },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
@@ -526,7 +678,7 @@ fun AddTaskScreen(
                             val localDate = Instant.ofEpochMilli(selectedDateMillis)
                                 .atZone(ZoneId.of("UTC"))
                                 .toLocalDate()
-                            viewModel.onIntent(AddTaskIntent.DateSelected(localDate.format(DateTimeFormatter.ISO_LOCAL_DATE)))
+                            onIntent(AddTaskIntent.DateSelected(localDate.format(DateTimeFormatter.ISO_LOCAL_DATE)))
                         }
                         showDatePicker = false
                     }
@@ -554,7 +706,7 @@ fun AddTaskScreen(
                     onClick = {
                         val formattedTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
                             .format(DateTimeFormatter.ofPattern("hh:mm a"))
-                        viewModel.onIntent(AddTaskIntent.TimeSelected(formattedTime))
+                        onIntent(AddTaskIntent.TimeSelected(formattedTime))
                         showTimePicker = false
                     }
                 ) {
@@ -580,16 +732,16 @@ fun AddTaskScreen(
     // Unsaved Changes Confirmation Dialog
     if (state.showDiscardDialog) {
         AlertDialog(
-            onDismissRequest = { viewModel.onIntent(AddTaskIntent.DismissDiscardDialogClicked) },
+            onDismissRequest = { onIntent(AddTaskIntent.DismissDiscardDialogClicked) },
             title = { Text("Discard changes?") },
             text = { Text("Are you sure you want to discard your unsaved task details?") },
             confirmButton = {
-                TextButton(onClick = { viewModel.onIntent(AddTaskIntent.ConfirmDiscardClicked) }) {
+                TextButton(onClick = { onIntent(AddTaskIntent.ConfirmDiscardClicked) }) {
                     Text("Discard", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.onIntent(AddTaskIntent.DismissDiscardDialogClicked) }) {
+                TextButton(onClick = { onIntent(AddTaskIntent.DismissDiscardDialogClicked) }) {
                     Text("Keep Editing")
                 }
             }
@@ -662,5 +814,30 @@ private fun JourneyDropdownSelector(
                 }
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AddTaskScreenPreview() {
+    MaterialTheme {
+        AddTaskContent(
+            state = AddTaskState(
+                title = "Design New Onboarding Flow",
+                description = "Create wireframes & visual mockups for user onboarding",
+                availableJourneys = listOf(
+                    Journey.OTHER_TASKS,
+                    Journey(id = "j1", name = "Mobile App Launch 2026", createdAt = 0L)
+                ),
+                selectedJourneyId = "j1",
+                priority = Priority.HIGH,
+                clarity = TaskClarity.CLEAR,
+                scheduledDate = "2026-04-20",
+                scheduledTime = "10:00 AM",
+                isIncludedInToday = true
+            ),
+            onIntent = {},
+            onNavigateToAddJourney = {}
+        )
     }
 }

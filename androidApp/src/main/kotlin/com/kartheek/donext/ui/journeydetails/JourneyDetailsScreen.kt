@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kartheek.donext.model.Task
+import com.kartheek.donext.ui.components.JourneyTaskCard
 import com.kartheek.donext.ui.components.TaskCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -206,10 +207,9 @@ fun JourneyDetailsScreen(
                                 contentPadding = PaddingValues(16.dp)
                             ) {
                                 items(uiState.tasks, key = { it.id }) { task ->
-                                    TaskCard(
+                                    JourneyTaskCard(
                                         task = task,
                                         onTaskClick = { onNavigateToEditTask(task.id) },
-                                        showTaskStatus = true,
                                         onMoveToTodayPlan = {
                                             viewModel.handleIntent(
                                                 JourneyDetailsIntent.MoveToTodayPlan(task)
@@ -247,13 +247,13 @@ fun JourneyTaskItem(
     onCheckedChange: (Boolean) -> Unit = {},
     onDeleteTask: () -> Unit = {}
 ) {
-    TaskCard(
+    JourneyTaskCard(
         task = task,
         onTaskClick = onTaskClick,
-        showTaskStatus = true,
         showCheckbox = true,
         onCheckedChange = onCheckedChange,
         onMoveToTodayPlan = onMoveToTodayPlan,
         onDeleteTask = onDeleteTask
     )
 }
+

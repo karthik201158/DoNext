@@ -57,6 +57,9 @@ class FakeTaskRepository : TaskRepository {
         tasksFlow.value = tasksFlow.value.filter { it.journeyId != journeyId }
         onTasksChanged?.invoke()
     }
+
+    override suspend fun cleanupOldOccurrenceCompletions() {
+    }
 }
 
 class FakeJourneyRepository(

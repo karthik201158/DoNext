@@ -19,15 +19,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kartheek.donext.model.RepeatFrequency
 import com.kartheek.donext.model.Task
+import com.kartheek.donext.model.TaskClarity
+import androidx.compose.ui.graphics.vector.PathParser
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-import androidx.compose.ui.graphics.vector.PathParser
-import com.kartheek.donext.model.TaskClarity
-import java.time.Instant
-import java.time.ZoneId
 
 private val ClockIconVector: ImageVector by lazy {
     ImageVector.Builder(
@@ -108,9 +108,10 @@ private fun CompactTaskCardContent(
     val desc = task.description
     val hasDescription = !desc.isNullOrEmpty()
 
+    val isRepeatedTask = task.repeatFrequency != null && task.repeatFrequency != RepeatFrequency.NONE
     val rawDate = task.scheduledDate
-    val date = remember(rawDate) {
-        if (!rawDate.isNullOrEmpty()) {
+    val date = remember(rawDate, isRepeatedTask) {
+        if (!isRepeatedTask && !rawDate.isNullOrEmpty()) {
             try {
                 val parsed = LocalDate.parse(rawDate)
                 parsed.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
@@ -409,9 +410,10 @@ private fun StandardTaskCardContent(
 
         val desc = task.description
         val hasDescription = !desc.isNullOrEmpty()
+        val isRepeatedTask = task.repeatFrequency != null && task.repeatFrequency != RepeatFrequency.NONE
         val rawDate = task.scheduledDate
-        val date = remember(rawDate) {
-            if (!rawDate.isNullOrEmpty()) {
+        val date = remember(rawDate, isRepeatedTask) {
+            if (!isRepeatedTask && !rawDate.isNullOrEmpty()) {
                 try {
                     val parsed = LocalDate.parse(rawDate)
                     parsed.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
@@ -511,6 +513,8 @@ private fun StandardTaskCardContent(
                 }
 
                 if (showTaskStatus) {
+                    val todayIso = remember { LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE) }
+                    val isInTodayPlan = task.isIncludedInToday || (!rawDate.isNullOrEmpty() && rawDate <= todayIso)
                     when {
                         isCompleted -> {
                             val completedDateStr = task.completedAt?.let {
@@ -532,7 +536,7 @@ private fun StandardTaskCardContent(
                                 )
                             }
                         }
-                        task.isIncludedInToday -> {
+                        isInTodayPlan -> {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer,
