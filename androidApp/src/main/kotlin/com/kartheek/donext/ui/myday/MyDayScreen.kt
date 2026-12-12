@@ -95,10 +95,20 @@ fun MyDayContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column(
-                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp, end = 8.dp)
+                        modifier = Modifier.weight(1f).padding(top = 10.dp, bottom = 6.dp, end = 8.dp)
                     ) {
                         Text(
                             text = state.motivationalHeadline,
@@ -115,19 +125,13 @@ fun MyDayContent(
                             )
                         }
                     }
-                },
-                actions = {
                     Icon(
                         imageVector = Icons.Filled.DateRange,
                         contentDescription = "Calendar",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 16.dp)
+                        tint = MaterialTheme.colorScheme.primary
                     )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
+                }
+            }
         },
         bottomBar = {
             NavigationBar {

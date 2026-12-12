@@ -31,24 +31,36 @@ class SettingsRepositoryImpl(
 
     private suspend fun loadMotivationalHeadline() {
         withContext(Dispatchers.Default) {
-            val stored = dbQueries.getSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE).executeAsOneOrNull()
-            val text = if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
-            _motivationalHeadline.value = text
+            try {
+                val stored = dbQueries.getSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE).executeAsOneOrNull()
+                val text = if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
+                _motivationalHeadline.value = text
+            } catch (_: Exception) {
+                _motivationalHeadline.value = SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
+            }
         }
     }
 
     private suspend fun loadOverdueNotificationTime() {
         withContext(Dispatchers.Default) {
-            val stored = dbQueries.getSetting(SettingsRepository.KEY_OVERDUE_NOTIFICATION_TIME).executeAsOneOrNull()
-            val text = if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
-            _overdueNotificationTime.value = text
+            try {
+                val stored = dbQueries.getSetting(SettingsRepository.KEY_OVERDUE_NOTIFICATION_TIME).executeAsOneOrNull()
+                val text = if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
+                _overdueNotificationTime.value = text
+            } catch (_: Exception) {
+                _overdueNotificationTime.value = SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
+            }
         }
     }
 
     override suspend fun getMotivationalHeadline(): String {
         return withContext(Dispatchers.Default) {
-            val stored = dbQueries.getSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE).executeAsOneOrNull()
-            if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
+            try {
+                val stored = dbQueries.getSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE).executeAsOneOrNull()
+                if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
+            } catch (_: Exception) {
+                SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
+            }
         }
     }
 
@@ -56,22 +68,30 @@ class SettingsRepositoryImpl(
         withContext(Dispatchers.Default) {
             val trimmed = headline.trim()
             val textToSave = if (trimmed.isNotBlank()) trimmed else SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
-            dbQueries.setSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE, textToSave)
+            try {
+                dbQueries.setSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE, textToSave)
+            } catch (_: Exception) {}
             _motivationalHeadline.value = textToSave
         }
     }
 
     override suspend fun resetMotivationalHeadline() {
         withContext(Dispatchers.Default) {
-            dbQueries.setSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE, SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE)
+            try {
+                dbQueries.setSetting(SettingsRepository.KEY_MOTIVATIONAL_HEADLINE, SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE)
+            } catch (_: Exception) {}
             _motivationalHeadline.value = SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE
         }
     }
 
     override suspend fun getOverdueNotificationTime(): String {
         return withContext(Dispatchers.Default) {
-            val stored = dbQueries.getSetting(SettingsRepository.KEY_OVERDUE_NOTIFICATION_TIME).executeAsOneOrNull()
-            if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
+            try {
+                val stored = dbQueries.getSetting(SettingsRepository.KEY_OVERDUE_NOTIFICATION_TIME).executeAsOneOrNull()
+                if (!stored.isNullOrBlank()) stored else SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
+            } catch (_: Exception) {
+                SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
+            }
         }
     }
 
@@ -79,7 +99,9 @@ class SettingsRepositoryImpl(
         withContext(Dispatchers.Default) {
             val trimmed = time.trim()
             val timeToSave = if (trimmed.isNotBlank()) trimmed else SettingsRepository.DEFAULT_OVERDUE_NOTIFICATION_TIME
-            dbQueries.setSetting(SettingsRepository.KEY_OVERDUE_NOTIFICATION_TIME, timeToSave)
+            try {
+                dbQueries.setSetting(SettingsRepository.KEY_OVERDUE_NOTIFICATION_TIME, timeToSave)
+            } catch (_: Exception) {}
             _overdueNotificationTime.value = timeToSave
         }
     }
