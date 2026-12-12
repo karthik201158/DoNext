@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+import com.kartheek.donext.repository.SettingsRepository
+
 data class MyDayTaskItem(
     val task: Task,
     val overdueText: String? = null
@@ -40,8 +42,10 @@ data class MyDayState(
     val isLoading: Boolean = true,
     val error: String? = null,
     val todayDateFormatted: String = "",
+    val motivationalHeadline: String = SettingsRepository.DEFAULT_MOTIVATIONAL_HEADLINE,
     val taskToDelete: Task? = null
 )
+
 
 private data class MyDayData(
     val journeyTasks: List<JourneyTasks>,
@@ -53,7 +57,8 @@ private data class MyDayData(
 
 class MyDayViewModel(
     private val taskRepository: TaskRepository,
-    private val journeyRepository: JourneyRepository
+    private val journeyRepository: JourneyRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MyDayState(isLoading = true))
@@ -64,7 +69,17 @@ class MyDayViewModel(
     init {
         updateDateString()
         loadTasks()
+        observeSettings()
     }
+
+    private fun observeSettings() {
+        viewModelScope.launch {
+            settingsRepository.motivationalHeadline.collect { headline ->
+                _state.update { it.copy(motivationalHeadline = headline) }
+            }
+        }
+    }
+
 
     private fun updateDateString() {
         val formattedDate = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d"))

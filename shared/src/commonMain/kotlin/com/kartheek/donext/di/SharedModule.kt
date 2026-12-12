@@ -8,6 +8,9 @@ import com.kartheek.donext.repository.TaskRepositoryImpl
 import com.kartheek.donext.shared.db.DoNextDatabase
 import org.koin.dsl.module
 
+import com.kartheek.donext.repository.SettingsRepository
+import com.kartheek.donext.repository.SettingsRepositoryImpl
+
 val sharedModule = module {
     single { 
         val driver = get<DatabaseDriverFactory>().createDriver()
@@ -15,4 +18,6 @@ val sharedModule = module {
     }
     single<JourneyRepository> { JourneyRepositoryImpl(get()) }
     single<TaskRepository> { TaskRepositoryImpl(get()) }
+    single<SettingsRepository> { SettingsRepositoryImpl(get()) }
 }
+

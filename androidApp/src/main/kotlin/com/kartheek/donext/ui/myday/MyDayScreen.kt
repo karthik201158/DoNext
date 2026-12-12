@@ -101,7 +101,7 @@ fun MyDayContent(
                         modifier = Modifier.padding(top = 10.dp, bottom = 6.dp, end = 8.dp)
                     ) {
                         Text(
-                            text = "Complete 1% every day without questioning, you will see the results",
+                            text = state.motivationalHeadline,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 20.sp

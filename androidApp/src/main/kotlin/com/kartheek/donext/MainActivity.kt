@@ -19,6 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kartheek.donext.ui.SettingsScreenPlaceholder
+import com.kartheek.donext.ui.settings.SettingsScreen
 import com.kartheek.donext.ui.addjourney.AddJourneyScreen
 import com.kartheek.donext.ui.addjourney.AddJourneyViewModel
 import com.kartheek.donext.ui.editjourney.EditJourneyScreen
@@ -133,7 +134,8 @@ fun DoNextApp(
                     )
                 }
                 composable("settings") {
-                    SettingsScreenPlaceholder(
+                    SettingsScreen(
+                        viewModel = koinViewModel(),
                         onNavigateToMyDay = {
                             navController.navigate("my_day") {
                                 popUpTo(navController.graph.startDestinationId) { saveState = true }

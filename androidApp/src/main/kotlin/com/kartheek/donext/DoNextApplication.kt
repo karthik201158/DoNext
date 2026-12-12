@@ -11,6 +11,7 @@ import com.kartheek.donext.ui.edittask.EditTaskViewModel
 import com.kartheek.donext.ui.journeys.JourneysViewModel
 import com.kartheek.donext.ui.journeydetails.JourneyDetailsViewModel
 import com.kartheek.donext.ui.myday.MyDayViewModel
+import com.kartheek.donext.ui.settings.SettingsViewModel
 import com.kartheek.donext.repository.TaskRepository
 import com.kartheek.donext.widget.TodayTasksWidgetReceiver
 import org.koin.android.ext.android.get
@@ -29,7 +30,9 @@ val appModule = module {
     viewModelOf(::JourneysViewModel)
     viewModelOf(::MyDayViewModel)
     viewModelOf(::JourneyDetailsViewModel)
+    viewModelOf(::SettingsViewModel)
 }
+
 
 class DoNextApplication : Application() {
     override fun onCreate() {
